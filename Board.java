@@ -13,8 +13,7 @@ public class Board {
     /*
     Gets box posistion
      */
-    public Spot getBox(int x, int y)
-    {
+    public Spot getBox(int x, int y) throws Exception {
 
         if (x < 0 || x > 7 || y < 0 || y > 7) {
             throw new Exception("Index out of bound");
@@ -29,12 +28,13 @@ public class Board {
     public void resetBoard()
     {
         // initialize white pieces
+        assert boxes != null;
         boxes[0][0] = new Spot(0, 0, new Rook(true));
         boxes[0][1] = new Spot(0, 1, new Knight(true));
         boxes[0][2] = new Spot(0, 2, new Bishop(true));
         boxes[0][3] = new Spot(0, 3, new Queen(true));
         boxes[0][4] = new Spot(0, 4, new King(true));
-        boxes[0][5] = new Spot(0, 5, new Bisop(true));
+        boxes[0][5] = new Spot(0, 5, new Bishop(true));
         boxes[0][6] = new Spot(0, 6, new Rook(true));
         boxes[0][7] = new Spot(0, 7, new Knight(true));
 
@@ -55,7 +55,7 @@ public class Board {
         boxes[7][2] = new Spot(7, 2, new Bishop(false));
         boxes[7][3] = new Spot(7, 3, new Queen(true));
         boxes[7][4] = new Spot(7, 4, new King(true));
-        boxes[7][5] = new Spot(7, 5, new Bisop(true));
+        boxes[7][5] = new Spot(7, 5, new Bishop(true));
         boxes[7][6] = new Spot(7, 6, new Rook(true));
         boxes[7][7] = new Spot(7, 7, new Knight(true));
 
