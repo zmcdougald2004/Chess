@@ -1,0 +1,49 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { START_FEN, parseFen } from '../engine';
+import { renderBoard } from './board';
+
+const squares = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('.square'));
+const at = (el: HTMLElement, name: string) =>
+  el.querySelector<HTMLElement>('[data-square="' + name + '"]');
+const label = (el: HTMLElement, name: string) => at(el, name)?.getAttribute('aria-label');
+
+describe('renderBoard', () => {
+  it('renders the start position', () => {
+    const el = renderBoard(parseFen(START_FEN).board);
+    expect(squares(el)).toHaveLength(64);
+    expect(el.querySelectorAll('.piece')).toHaveLength(32);
+    expect(label(el, 'g1')).toBe('white knight on g1');
+    expect(label(el, 'e8')).toBe('black king on e8');
+    expect(label(el, 'e4')).toBe('empty square e4');
+    expect(at(el, 'e1')?.querySelector('.piece')?.textContent).toBe('♔');
+  });
+
+  it('puts a8 first and h1 last, with alternating colours', () => {
+    const sq = squares(renderBoard(parseFen(START_FEN).board));
+    expect(sq[0]?.dataset.square).toBe('a8');
+    expect(sq[63]?.dataset.square).toBe('h1');
+    expect(sq[0]?.classList.contains('light')).toBe(true);
+    expect(sq[1]?.classList.contains('dark')).toBe(true);
+    const a1 = sq.find((s) => s.dataset.square === 'a1');
+    expect(a1?.classList.contains('dark')).toBe(true);
+  });
+
+  it('shows rank and file labels', () => {
+    const el = renderBoard(parseFen(START_FEN).board);
+    const text = (sel: string) =>
+      Array.from(el.querySelectorAll(sel))
+        .map((n) => n.textContent)
+        .join('');
+    expect(text('.file-label')).toBe('abcdefgh');
+    expect(text('.rank-label')).toBe('87654321');
+  });
+
+  it('renders another position', () => {
+    const el = renderBoard(parseFen('4k3/8/8/8/4P3/8/8/4K2R b K - 0 1').board);
+    expect(el.querySelectorAll('.piece')).toHaveLength(4);
+    expect(label(el, 'e4')).toBe('white pawn on e4');
+    expect(label(el, 'h1')).toBe('white rook on h1');
+    expect(label(el, 'e2')).toBe('empty square e2');
+  });
+});
