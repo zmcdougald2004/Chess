@@ -14,20 +14,24 @@ public class Pawn extends Piece {
      */
     @Override
     public boolean canMove(Board board, Spot start, Spot end){
-        if (end.getPiece().isWhite() == this.isWhite()){
-            return false;
+        int direction = isWhite() ? 1 : -1;
+        int forward = (end.getX() - start.getX()) * direction;
+        int sideways = Math.abs(end.getY() - start.getY());
+        Piece target = end.getPiece();
+
+        if (target != null) {
+            return target.isWhite() != isWhite() && forward == 1 && sideways == 1;
         }
 
-        int x = Math.abs(start.getX() - end.getX());
-        int y = Math.abs(start.getY() - end.getY());
-        isPromtion(Board board, x, y);
-        // Figure out how to use math for movement
-        return
+        int startingRank = isWhite() ? 1 : 6;
+        return sideways == 0 && (forward == 1 || (forward == 2
+                && start.getX() == startingRank
+                && board.getBox(start.getX() + direction, start.getY()).getPiece() == null));
     }
     /*
         Checks if the pawns move results in a promotion
      */
     public boolean isPromtion(Board board, int x, int y) {
-
+        return x == (isWhite() ? 7 : 0) && y >= 0 && y < 8;
     }
 }

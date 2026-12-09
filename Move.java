@@ -26,15 +26,19 @@ public class Move {
     {
         this.castlingMove = castlingMove;
     }
-}
-/*
-    enum with posible outcomes for the game
- */
-public enum GameStatus {
-    ACTIVE,
-    BLACK_WIN,
-    WHITE_WIN,
-    FORFEIT,
-    STALEMATE,
-    RESIGNATION
+
+    public Spot getStart()
+    {
+        return this.start;
+    }
+
+    public Spot getEnd()
+    {
+        return this.end;
+    }
+
+    public void setPieceKilled(Piece pieceKilled)
+    {
+        this.pieceKilled = pieceKilled;
+    }
 }

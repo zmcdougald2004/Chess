@@ -2,7 +2,7 @@
     8x8 Board, intilizes all white and black piece in their starting spots
  */
 public class Board {
-    Spot[][] boxes;
+    Spot[][] boxes = new Spot[8][8];
 
     // Resets board
     public Board()
@@ -13,10 +13,10 @@ public class Board {
     /*
     Gets box posistion
      */
-    public Spot getBox(int x, int y) throws Exception {
+    public Spot getBox(int x, int y) {
 
         if (x < 0 || x > 7 || y < 0 || y > 7) {
-            throw new Exception("Index out of bound");
+            throw new IndexOutOfBoundsException("Index out of bound");
         }
 
         return boxes[x][y];

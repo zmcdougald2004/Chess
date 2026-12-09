@@ -41,7 +41,7 @@ public class King extends Piece {
     {
         // we can't move the piece to a Spot that
         // has a piece of the same color
-        if (end.getPiece().isWhite() == this.isWhite()) {
+        if (end.getPiece() != null && end.getPiece().isWhite() == this.isWhite()) {
             return false;
         }
 
@@ -64,11 +64,8 @@ public class King extends Piece {
                                     Spot start, Spot end)
     {
 
-        if (this.isCastlingDone()) {
-            return false;
-        }
-
-        // Logic for returning true or false
+        // Castling requires rook and attack checks.
+        return false;
     }
 
     /*
@@ -76,7 +73,8 @@ public class King extends Piece {
      */
     public boolean isCastlingMove(Spot start, Spot end)
     {
-        // check if the starting and
-        // ending position are correct
+        int homeRank = isWhite() ? 0 : 7;
+        return !isCastlingDone() && start.getX() == homeRank && end.getX() == homeRank
+                && start.getY() == 4 && Math.abs(start.getY() - end.getY()) == 2;
     }
 }

@@ -14,13 +14,12 @@ public class Rook extends Piece {
      */
     @Override
     public boolean canMove(Board board, Spot start, Spot end){
-        if (end.getPiece().isWhite() == this.isWhite()){
+        if (end.getPiece() != null && end.getPiece().isWhite() == this.isWhite()){
             return false;
         }
 
         int x = Math.abs(start.getX() - end.getX());
         int y = Math.abs(start.getY() - end.getY());
-        // Figure out how to use math for movement
-        return
+        return x + y > 0 && (x == 0 || y == 0) && isPathClear(board, start, end);
     }
 }

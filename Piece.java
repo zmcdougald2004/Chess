@@ -46,6 +46,24 @@ public abstract class Piece {
         this.killed = killed;
     }
 
+    // The caller checks the move direction before inspecting intermediate squares.
+    protected boolean isPathClear(Board board, Spot start, Spot end)
+    {
+        int stepX = Integer.compare(end.getX(), start.getX());
+        int stepY = Integer.compare(end.getY(), start.getY());
+        int x = start.getX() + stepX;
+        int y = start.getY() + stepY;
+
+        while (x != end.getX() || y != end.getY()) {
+            if (board.getBox(x, y).getPiece() != null) {
+                return false;
+            }
+            x += stepX;
+            y += stepY;
+        }
+        return true;
+    }
+
     /*
     Returns true if move is vaild based off start and end posistion within the board
     false OW

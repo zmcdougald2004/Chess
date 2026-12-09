@@ -1,13 +1,16 @@
+import java.util.ArrayList;
+import java.util.List;
+
 /*
     Class containing the flow of the game.
     It keeps track of all the game moves, which player has the current turn, and the final result of the game.
  */
 public class Game {
-    private Player[] players;
-    private Board board;
+    private final Player[] players = new Player[2];
+    private final Board board = new Board();
     private Player currentTurn;
-    private GameStatus status;
-    private List<Move> movesPlayed;
+    private GameStatus status = GameStatus.ACTIVE;
+    private final List<Move> movesPlayed = new ArrayList<>();
 /*
     Intitializes both players and resets board
  */
@@ -37,7 +40,7 @@ public class Game {
 /*
     Getter fuction for status
  */
-    public boolean getStatus()
+    public GameStatus getStatus()
     {
         return this.status;
     }
@@ -56,7 +59,7 @@ public class Game {
                               int startY, int endX, int endY)
     {
         Spot startBox = board.getBox(startX, startY);
-        Spot endBox = board.getBox(startY, endY);
+        Spot endBox = board.getBox(endX, endY);
         Move move = new Move(player, startBox, endBox);
         return this.makeMove(move, player);
     }
@@ -86,15 +89,14 @@ public class Game {
         }
 
         // kill?
-        Piece destPiece = move.getStart().getPiece();
+        Piece destPiece = move.getEnd().getPiece();
         if (destPiece != null) {
             destPiece.setKilled(true);
             move.setPieceKilled(destPiece);
         }
 
         // castling?
-        if (sourcePiece != null && sourcePiece instanceof King
-                && sourcePiece.isCastlingMove()) {
+        if (sourcePiece instanceof King king && king.isCastlingMove(move.getStart(), move.getEnd())) {
             move.setCastlingMove(true);
         }
 
@@ -103,7 +105,7 @@ public class Game {
 
         // move piece from the stat box to end box
         move.getEnd().setPiece(move.getStart().getPiece());
-        move.getStart.setPiece(null);
+        move.getStart().setPiece(null);
 
         if (destPiece != null && destPiece instanceof King) {
             if (player.isWhiteSide()) {
