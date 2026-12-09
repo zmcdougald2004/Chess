@@ -26,9 +26,10 @@ on:
     types: [created]
 
 permissions:
-  contents: read
+  contents: write        # only used to push ROADMAP.md to the roadmap branch
   issues: write
-  pull-requests: read
+  pull-requests: write
+  statuses: write
   actions: write
 
 concurrency:
@@ -41,13 +42,27 @@ jobs:
       vars.AGENTS_PAUSED != 'true' &&
       (github.event_name != 'issue_comment' ||
         (github.event.comment.author_association == 'OWNER' &&
-         contains(github.event.issue.labels.*.name, 'agent-status')))
+         (contains(github.event.issue.labels.*.name, 'agent-status') ||
+          contains(github.event.issue.labels.*.name, 'awaiting-decision'))))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use the pending roadmap branch, if any
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin agent/roadmap >/dev/null; then
+            git switch agent/roadmap
+            git merge --no-edit origin/main || { git merge --abort; git switch main; git branch -D agent/roadmap; git switch -c agent/roadmap origin/main; }
+          else
+            git switch -c agent/roadmap origin/main
+          fi
 
       - name: Ensure labels exist
         run: bash .github/scripts/ensure-labels.sh
@@ -88,10 +103,27 @@ jobs:
             DETAILS: ${{ steps.why.outputs.details }}
             (Run `date -u` for the current time.)
 
-            ${{ github.event_name == 'issue_comment' && format('MAINTAINER COMMENT on status issue #{0}:\n"""\n{1}\n"""', github.event.issue.number, github.event.comment.body) || '' }}
+            ${{ github.event_name == 'issue_comment' && format('MAINTAINER COMMENT on issue #{0}:\n"""\n{1}\n"""', github.event.issue.number, github.event.comment.body) || '' }}
           claude_args: >-
             --max-turns 40
-            --allowedTools "Read,Write,Glob,Grep,Bash(gh issue:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh workflow run agent-writer.yml:*),Bash(gh label list:*),Bash(gh search:*),Bash(mkdir:*),Bash(date:*)"
+            --allowedTools "Read,Write,Glob,Grep,Edit,Bash(gh issue:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh workflow run agent-writer.yml:*),Bash(gh label list:*),Bash(gh search:*),Bash(mkdir:*),Bash(date:*)"
+
+      - name: Open or update the roadmap PR
+        run: |
+          changed=$(git status --porcelain | grep -v ' \.agent-out/' || true)
+          if [ -z "$changed" ]; then echo "No roadmap changes."; exit 0; fi
+          if echo "$changed" | grep -vq ' ROADMAP\.md$'; then
+            echo "::error::Manager changed files other than ROADMAP.md:"; echo "$changed"; exit 1
+          fi
+          git add ROADMAP.md
+          git commit -m "docs(roadmap): update reviewer suggestions"
+          git push -u origin agent/roadmap
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$(git rev-parse HEAD)" \
+            -f state=success -f context=agent-review -f description="Roadmap-only change" >/dev/null
+          if [ -z "$(gh pr list --head agent/roadmap --state open --json number -q '.[].number')" ]; then
+            printf 'The manager agent placed reviewer suggestions in the roadmap (or updated their status).\n\nOnly `ROADMAP.md` changes. Merge when it looks right.\n' > /tmp/body.md
+            gh pr create --base main --head agent/roadmap --title "Roadmap: reviewer suggestions" --body-file /tmp/body.md --label roadmap
+          fi
 
       - name: Send Teams message
         if: always()
