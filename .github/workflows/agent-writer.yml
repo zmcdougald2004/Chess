@@ -40,6 +40,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # Check out first so the failure step can always reach .github/scripts/.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Resolve task
         id: task
         env:
@@ -54,10 +59,6 @@ jobs:
           fi
           echo "issue=$issue" >> "$GITHUB_OUTPUT"
           echo "pr=$pr"       >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
