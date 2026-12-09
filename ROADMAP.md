@@ -1,0 +1,49 @@
+# Roadmap: browser chess
+
+The manager agent turns these items into issues, one at a time, in order.
+Edit this file to change priorities. The manager reads it on every run.
+Progress is tracked in issues and PRs, plus the pinned **🤖 Agent status**
+issue. Checkboxes here are for you to tick off as milestones land.
+
+**Definition of done for the project:** two people can play a complete,
+rules-correct game of chess in a browser at the GitHub Pages URL,
+on desktop and phone.
+
+## M0: Clean slate
+- [ ] M0.1 Move the old Java files into `legacy/java/` (with `git mv`) and
+      update `README.md` to describe the TypeScript project, how to run it
+      (`npm install`, `npm run dev`) and how the agent team works.
+
+## M1: Rules engine (`src/engine/`, pure TypeScript, no DOM)
+- [ ] M1.1 Core types: colour, piece, square, board, game state. FEN parsing
+      and serialising, round-trip tested on several positions.
+- [ ] M1.2 Pseudo-legal move generation for all pieces (no castling, en
+      passant or promotion yet), with unit tests per piece.
+- [ ] M1.3 Check detection and full legal move filtering (pins, moving
+      into check, discovered checks).
+- [ ] M1.4 Castling (both sides, all the "can't castle" conditions), en
+      passant, and promotion to Q/R/B/N.
+- [ ] M1.5 Perft test suite: start position to depth 4 (20 / 400 / 8,902 /
+      197,281) plus "Kiwipete" and at least two other standard perft
+      positions. This is the engine's acceptance test.
+- [ ] M1.6 Make/undo move and game history; game end: checkmate,
+      stalemate, 50-move rule, threefold repetition, insufficient material.
+- [ ] M1.7 Standard Algebraic Notation (SAN) for moves and PGN export.
+
+## M2: Playable in the browser (`src/ui/`)
+- [ ] M2.1 Render the board and pieces from engine state (accessible SVG
+      or Unicode pieces, no external image assets needed).
+- [ ] M2.2 Click-to-move: select a piece, highlight its legal moves, move.
+      Show whose turn it is.
+- [ ] M2.3 Promotion picker, check highlight, game-over banner, New game.
+- [ ] M2.4 Move list in SAN, Undo, Flip board.
+
+## M3: Polish
+- [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
+- [ ] M3.2 Keyboard play and screen-reader labels.
+- [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
+- [ ] M3.4 Last-move highlight, captured pieces, optional move sounds.
+
+## M4: Stretch (only after M3, and only if the maintainer says go)
+- [ ] M4.1 Simple computer opponent (minimax + alpha-beta) in a web worker.
+- [ ] M4.2 Play-vs-computer difficulty levels.

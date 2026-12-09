@@ -1,0 +1,3 @@
+# Keep Unix line endings for scripts that run on GitHub Actions runners
+*.sh  text eol=lf
+*.yml text eol=lf

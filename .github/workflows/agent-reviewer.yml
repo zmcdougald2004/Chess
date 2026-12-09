@@ -1,0 +1,162 @@
+name: "Agent: Reviewer"
+
+# The code-reviewing agent. Runs the checks on a PR, reviews it, and
+# either sends it back to the writer or marks it ready for the maintainer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "PR number to review"
+        required: true
+  # Also reviews PRs you open yourself.
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  statuses: write
+  actions: write
+
+concurrency:
+  group: agent-reviewer-${{ inputs.pr || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  MAX_ROUNDS: 3
+
+jobs:
+  review:
+    if: >-
+      vars.AGENTS_PAUSED != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (!github.event.pull_request.draft &&
+         github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ inputs.pr || github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out PR head
+        id: pr
+        run: |
+          gh pr checkout "$PR"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          info=$(gh pr view "$PR" --json body,labels)
+          issue=$(echo "$info" | jq -r '.body' | grep -oiE '(fixes|closes|resolves) #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)
+          is_agent=$(echo "$info" | jq -r '[.labels[].name] | index("agent-pr") != null')
+          prev=$(gh pr view "$PR" --json comments -q '[.comments[].body | select(contains("<!-- agent-review -->"))] | length')
+          echo "issue=$issue"           >> "$GITHUB_OUTPUT"
+          echo "is_agent=$is_agent"     >> "$GITHUB_OUTPUT"
+          echo "round=$((prev + 1))"    >> "$GITHUB_OUTPUT"
+          mkdir -p .agent-out
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$(git rev-parse HEAD)" \
+            -f state=pending -f context=agent-review -f description="Reviewer agent running" >/dev/null
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Ensure labels exist
+        run: bash .github/scripts/ensure-labels.sh
+
+      - name: Run checks
+        id: checks
+        run: |
+          ok=true
+          run() {
+            local name="$1"; shift
+            if "$@" > ".agent-out/$name.log" 2>&1; then
+              echo "- $name: PASS" >> .agent-out/checks.md
+            else
+              ok=false
+              { echo "- $name: FAIL"; echo '```'; tail -n 60 ".agent-out/$name.log"; echo '```'; } >> .agent-out/checks.md
+            fi
+          }
+          echo "## Check results" > .agent-out/checks.md
+          run install   npm ci
+          run typecheck npm run typecheck
+          run tests     npm test
+          run build     npm run build
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          cat .agent-out/checks.md
+
+      - name: Reviewer agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            You are the REVIEWER agent. Read and follow .github/agents/reviewer.md exactly.
+
+            REPO: ${{ github.repository }}
+            PR: ${{ env.PR }}  (head commit ${{ steps.pr.outputs.sha }}, already checked out)
+            LINKED ISSUE: ${{ steps.pr.outputs.issue || 'none' }}
+            REVIEW ROUND: ${{ steps.pr.outputs.round }} of ${{ env.MAX_ROUNDS }}
+            CHECK RESULTS: see .agent-out/checks.md (full logs in .agent-out/*.log)
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Write,Glob,Grep,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(npm test:*),Bash(npx vitest:*),Bash(ls:*),Bash(mkdir:*)"
+
+      - name: Publish review and route the PR
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+          CHECKS_OK: ${{ steps.checks.outputs.ok }}
+          ROUND: ${{ steps.pr.outputs.round }}
+          ISSUE: ${{ steps.pr.outputs.issue }}
+          IS_AGENT: ${{ steps.pr.outputs.is_agent }}
+        run: |
+          verdict=$(tr -d '[:space:]' < .agent-out/verdict.txt 2>/dev/null || echo CHANGES)
+          [ "$verdict" = "APPROVE" ] || verdict=CHANGES
+          # Failing checks can never be approved, whatever the model says.
+          if [ "$CHECKS_OK" != "true" ]; then verdict=CHANGES; fi
+
+          {
+            echo "<!-- agent-review -->"
+            echo "## 🤖 Agent review: round $ROUND"
+            echo
+            if [ -s .agent-out/review.md ]; then cat .agent-out/review.md; else echo "_The reviewer produced no written review._"; fi
+            echo
+            echo "<details><summary>Check results</summary>"; echo; cat .agent-out/checks.md; echo; echo "</details>"
+          } > /tmp/comment.md
+          gh pr comment "$PR" --body-file /tmp/comment.md
+
+          if [ "$verdict" = "APPROVE" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=agent-review -f description="Approved by reviewer agent" >/dev/null
+            gh pr edit "$PR" --add-label ready-for-merge --remove-label changes-requested || true
+            gh workflow run agent-manager.yml -f reason=pr-ready -f details="PR #$PR"
+            exit 0
+          fi
+
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=failure -f context=agent-review -f description="Changes requested by reviewer agent" >/dev/null
+          gh pr edit "$PR" --remove-label ready-for-merge || true
+
+          if [ "$IS_AGENT" != "true" ]; then
+            echo "Human PR: review posted, nothing else to route."
+            exit 0
+          fi
+          if [ "$ROUND" -ge "$MAX_ROUNDS" ]; then
+            gh pr edit "$PR" --add-label needs-human --remove-label changes-requested || true
+            gh workflow run agent-manager.yml -f reason=needs-human -f details="PR #$PR hit $MAX_ROUNDS review rounds"
+          else
+            gh pr edit "$PR" --add-label changes-requested || true
+            gh workflow run agent-writer.yml -f issue="$ISSUE" -f pr="$PR"
+          fi
+
+      - name: Escalate failure
+        if: failure()
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: |
+          gh pr edit "$PR" --add-label needs-human || true
+          printf '**The reviewer agent failed** on PR #%s. It is labelled `needs-human`.\n' "$PR" > /tmp/fail.md
+          bash .github/scripts/notify-teams.sh "⚠️ Chess agents: reviewer failed" /tmp/fail.md

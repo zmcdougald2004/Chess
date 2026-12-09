@@ -1,0 +1,183 @@
+name: "Agent: Writer"
+
+# The code-writing agent. Implements one issue, or addresses review
+# feedback on an existing PR, then hands the PR to the reviewer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Issue number to implement"
+        required: false
+        default: ""
+      pr:
+        description: "Existing PR number to update with review feedback (optional)"
+        required: false
+        default: ""
+  # You can also assign work yourself by adding the `agent:todo` label to an issue.
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+
+# One writer at a time so branches don't collide.
+concurrency:
+  group: agent-writer
+  cancel-in-progress: false
+
+jobs:
+  write:
+    if: >-
+      vars.AGENTS_PAUSED != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.label.name == 'agent:todo' && github.event.sender.login == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Resolve task
+        id: task
+        env:
+          IN_ISSUE: ${{ inputs.issue }}
+          IN_PR: ${{ inputs.pr }}
+          EV_ISSUE: ${{ github.event.issue.number }}
+        run: |
+          issue="${IN_ISSUE:-$EV_ISSUE}"
+          pr="${IN_PR:-}"
+          if [ -z "$issue" ] && [ -z "$pr" ]; then
+            echo "::error::Need an issue or a PR number."; exit 1
+          fi
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+          echo "pr=$pr"       >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Ensure labels exist
+        run: bash .github/scripts/ensure-labels.sh
+
+      - name: Prepare branch
+        id: branch
+        env:
+          ISSUE: ${{ steps.task.outputs.issue }}
+          PR: ${{ steps.task.outputs.pr }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$PR" ]; then
+            gh pr checkout "$PR"
+          else
+            branch="agent/issue-$ISSUE"
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              git switch "$branch"
+            else
+              git switch -c "$branch" origin/main
+            fi
+            gh issue edit "$ISSUE" --add-label "agent:in-progress" --remove-label "agent:todo" || true
+          fi
+          echo "name=$(git branch --show-current)" >> "$GITHUB_OUTPUT"
+          mkdir -p .agent-out
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Writer agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            You are the WRITER agent. Read and follow .github/agents/writer.md exactly.
+
+            REPO: ${{ github.repository }}
+            ISSUE: ${{ steps.task.outputs.issue }}   (read it with `gh issue view <n> --comments`)
+            PR: ${{ steps.task.outputs.pr }}         (if set, read the review with `gh pr view <n> --comments` and address it)
+            BRANCH: ${{ steps.branch.outputs.name }} (already checked out; don't switch branches)
+          claude_args: >-
+            --max-turns 80
+            --allowedTools "Read,Write,Edit,MultiEdit,Glob,Grep,Bash(npm run:*),Bash(npm test:*),Bash(npm install:*),Bash(npm ci),Bash(npx vitest:*),Bash(npx tsc:*),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git mv:*),Bash(git rm:*),Bash(ls:*),Bash(mkdir:*)"
+
+      - name: Verify, commit, push and open PR
+        id: publish
+        env:
+          ISSUE: ${{ steps.task.outputs.issue }}
+          PR: ${{ steps.task.outputs.pr }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Writer made no changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            target="${PR:-$ISSUE}"
+            gh issue comment "$target" --body "🤖 The writer agent ran but made no changes. See the [run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)." || true
+            exit 0
+          fi
+
+          # Agents must never change CI or their own instructions.
+          if git status --porcelain | grep -qE '^.. \.github/|^.. "\.github/'; then
+            echo "::error::Writer modified files under .github/; refusing to commit."
+            exit 1
+          fi
+
+          # Gate: the full check must pass before anything is pushed.
+          npm run check
+
+          msg_file=.agent-out/commit-message.txt
+          [ -s "$msg_file" ] || echo "chore: agent update for #${ISSUE:-$PR}" > "$msg_file"
+          git add -A
+          git commit -F "$msg_file"
+          git push -u origin "$BRANCH"
+
+          body=.agent-out/pr-body.md
+          [ -s "$body" ] || printf 'Automated change for #%s.\n' "$ISSUE" > "$body"
+
+          if [ -n "$PR" ]; then
+            number="$PR"
+            gh pr comment "$number" --body-file "$body"
+            gh pr edit "$number" --remove-label "changes-requested" || true
+          else
+            if ! grep -q "#$ISSUE" "$body"; then printf '\n\nFixes #%s\n' "$ISSUE" >> "$body"; fi
+            title=$(gh issue view "$ISSUE" --json title -q .title)
+            url=$(gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" --label agent-pr)
+            number="${url##*/}"
+            gh issue edit "$ISSUE" --remove-label "agent:in-progress" || true
+          fi
+          echo "changed=true"   >> "$GITHUB_OUTPUT"
+          echo "pr=$number"     >> "$GITHUB_OUTPUT"
+
+          # Hand off to the reviewer. (Events made with GITHUB_TOKEN don't
+          # trigger other workflows, except workflow_dispatch.)
+          gh workflow run agent-reviewer.yml -f pr="$number"
+
+      - name: Tell the manager there was nothing to do
+        if: steps.publish.outputs.changed == 'false'
+        env:
+          ISSUE: ${{ steps.task.outputs.issue }}
+        run: |
+          gh workflow run agent-manager.yml -f reason=writer-no-changes -f details="issue #$ISSUE"
+
+      - name: Escalate failure
+        if: failure()
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          ISSUE: ${{ steps.task.outputs.issue }}
+          PR: ${{ steps.task.outputs.pr }}
+        run: |
+          target="${PR:-$ISSUE}"
+          if [ -n "$target" ]; then
+            gh issue edit "$target" --add-label needs-human --remove-label "agent:in-progress" || true
+          fi
+          printf '**The writer agent failed** on #%s (checks did not pass or the run crashed). It is labelled `needs-human`.\n' "$target" > /tmp/fail.md
+          bash .github/scripts/notify-teams.sh "⚠️ Chess agents: writer failed" /tmp/fail.md
+          gh workflow run agent-manager.yml -f reason=run-failed -f details="writer on #$target" || true

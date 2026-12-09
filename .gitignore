@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Secrets — never commit
+.env
+.env.*
+
+# Scratch output from the agent workflows
+.agent-out/
+
+# Legacy Java build output
+*.class
+out/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

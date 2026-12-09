@@ -1,0 +1,112 @@
+name: "Agent: Manager"
+
+# The big-picture agent. Plans the next task, keeps the status issue
+# up to date, and messages the maintainer on Teams.
+
+on:
+  schedule:
+    # Daily digest at 8:37 AM US Eastern (13:37 UTC; 9:37 AM during daylight saving time).
+    - cron: "37 13 * * *"
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why the manager is running (manual, pr-ready, needs-human, writer-no-changes, run-failed)"
+        required: false
+        default: "manual"
+      details:
+        description: "Extra context, e.g. a PR or issue number"
+        required: false
+        default: ""
+  # The maintainer merged or closed a PR -> plan what's next.
+  pull_request:
+    types: [closed]
+    branches: [main]
+  # The maintainer commented on the status issue -> respond.
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: write
+
+concurrency:
+  group: agent-manager
+  cancel-in-progress: false
+
+jobs:
+  manage:
+    if: >-
+      vars.AGENTS_PAUSED != 'true' &&
+      (github.event_name != 'issue_comment' ||
+        (github.event.comment.author_association == 'OWNER' &&
+         contains(github.event.issue.labels.*.name, 'agent-status')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure labels exist
+        run: bash .github/scripts/ensure-labels.sh
+
+      - name: Work out why we're running
+        id: why
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_REASON: ${{ inputs.reason }}
+          IN_DETAILS: ${{ inputs.details }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          case "$EVENT" in
+            schedule)          reason=schedule;           details="" ;;
+            workflow_dispatch) reason="$IN_REASON";       details="$IN_DETAILS" ;;
+            pull_request)      if [ "$PR_MERGED" = "true" ]; then reason=pr-merged; else reason=pr-closed-unmerged; fi
+                               details="PR #$PR_NUMBER" ;;
+            issue_comment)     reason=maintainer-comment; details="" ;;
+          esac
+          echo "reason=$reason"   >> "$GITHUB_OUTPUT"
+          echo "details=$details" >> "$GITHUB_OUTPUT"
+          mkdir -p .agent-out
+
+      - name: Manager agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            You are the MANAGER agent. Read and follow .github/agents/manager.md exactly.
+
+            REPO: ${{ github.repository }}
+            REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+            REASON: ${{ steps.why.outputs.reason }}
+            DETAILS: ${{ steps.why.outputs.details }}
+            (Run `date -u` for the current time.)
+
+            ${{ github.event_name == 'issue_comment' && format('MAINTAINER COMMENT on status issue #{0}:\n"""\n{1}\n"""', github.event.issue.number, github.event.comment.body) || '' }}
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Write,Glob,Grep,Bash(gh issue:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh workflow run agent-writer.yml:*),Bash(gh label list:*),Bash(gh search:*),Bash(mkdir:*),Bash(date:*)"
+
+      - name: Send Teams message
+        if: always()
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: |
+          if [ -s .agent-out/teams.md ]; then
+            bash .github/scripts/notify-teams.sh "♟️ Chess agents: update" .agent-out/teams.md
+          else
+            echo "Manager chose not to send a Teams message this run."
+          fi
+
+      - name: Report manager failure
+        if: failure()
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: |
+          printf '**The manager agent run failed.** Check the run log (button below).\n' > /tmp/fail.md
+          bash .github/scripts/notify-teams.sh "⚠️ Chess agents: manager failed" /tmp/fail.md
