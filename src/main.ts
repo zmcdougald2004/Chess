@@ -1,6 +1,12 @@
-// Entry point. The writer agent replaces this placeholder as the
-// roadmap progresses (see ROADMAP.md, milestone 2).
-const app = document.querySelector<HTMLDivElement>("#app");
+import { START_FEN, parseFen } from './engine';
+import { BOARD_CSS, renderBoard } from './ui';
+
+const style = document.createElement('style');
+style.textContent = BOARD_CSS;
+document.head.appendChild(style);
+
+const app = document.querySelector<HTMLDivElement>('#app');
 if (app) {
-  app.textContent = "Chess — under construction.";
+  const state = parseFen(START_FEN);
+  app.replaceChildren(renderBoard(state.board));
 }
