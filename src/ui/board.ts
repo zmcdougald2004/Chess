@@ -1,5 +1,5 @@
 import { fileOf, rankOf, squareFromCoords, squareToName } from '../engine';
-import type { Board, Color, Piece, PieceType } from '../engine';
+import type { Board, Color, Piece, PieceType, Square } from '../engine';
 
 const GLYPHS: Record<Color, Record<PieceType, string>> = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -23,7 +23,12 @@ export function pieceLabel(piece: Piece): string {
 }
 
 /** Builds the board element. Rows run rank 8 to rank 1 (white at the bottom). */
-export function renderBoard(board: Board): HTMLElement {
+export interface BoardView {
+  selected?: Square | null;
+  targets?: readonly Square[];
+}
+
+export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
   const root = document.createElement('div');
   root.className = 'board';
   root.setAttribute('role', 'grid');
@@ -45,6 +50,11 @@ export function renderBoard(board: Board): HTMLElement {
         'aria-label',
         piece ? `${pieceLabel(piece)} on ${name}` : `empty square ${name}`,
       );
+      if (view.selected === sq) cell.classList.add('selected');
+      if (view.targets?.includes(sq)) {
+        cell.classList.add('target');
+        if (piece) cell.classList.add('capture');
+      }
       if (piece) {
         const span = document.createElement('span');
         span.className = `piece ${piece.color}`;
@@ -75,6 +85,11 @@ export const BOARD_CSS = `
 .square { position: relative; display: flex; align-items: center; justify-content: center; container-type: size; }
 .square.light { background: #f0d9b5; }
 .square.dark { background: #b58863; }
+.square { cursor: pointer; }
+.square.selected { background: #f6f669; }
+.square.target::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 85, 30, 0.5); pointer-events: none; }
+.square.target.capture::after { width: 90%; height: 90%; background: none; border: 4px solid rgba(20, 85, 30, 0.5); box-sizing: border-box; }
+.turn { text-align: center; font: 600 1.1rem sans-serif; margin: 0.75rem 0; }
 .piece { font-size: 70cqmin; line-height: 1; user-select: none; }
 .piece.w { color: #fff; text-shadow: 0 0 2px #000, 0 0 1px #000; }
 .piece.b { color: #111; }

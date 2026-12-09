@@ -3,3 +3,4 @@ export * from './square';
 export * from './fen';
 export * from './moves';
 export * from './check';
+export * from './apply';
