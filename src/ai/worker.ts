@@ -17,7 +17,8 @@ export function handleRequest(req: SearchRequest): SearchResponse {
   return { id: req.id, move: findBestMove(req.state, req.depth) };
 }
 
-// Only runs inside a dedicated worker.
+// Only runs inside a dedicated worker. Node (and so the unit tests) has no `self`,
+// and the main thread has `document`, so this block is skipped in both.
 // (No `document` and a global `self`; this file is also imported by tests in Node.)
 if (typeof document === 'undefined' && typeof self !== 'undefined') {
   const scope = self as unknown as {
