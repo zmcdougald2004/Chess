@@ -8,6 +8,7 @@ import {
   renderPromotionPicker,
 } from './board';
 import { GameController } from './controller';
+import { attachDrag } from './drag';
 import type { StoredMove } from './controller';
 import { createBeeper } from './sound';
 import type { MoveSound } from './sound';
@@ -116,6 +117,9 @@ export function mountApp(
   // Sounds are off until the player turns them on.
   let soundOn = false;
 
+  // Plies on screen at the last render; lets a drag drop tell whether it played a move.
+  let shownPlies = controller.plies;
+
   // The square the keyboard cursor is on; survives re-renders.
   let cursor: Square | null = null;
 
@@ -151,6 +155,7 @@ export function mountApp(
     moveHost.replaceChildren(renderMoveList(rows));
     undo.disabled = rows.length === 0;
     save();
+    shownPlies = controller.plies;
     if (focusTarget === 'promotion') {
       promotionHost.querySelector<HTMLElement>('button')?.focus();
     } else if (focusTarget === 'board' || hadBoardFocus) {
@@ -178,6 +183,10 @@ export function mountApp(
   boardHost.addEventListener('click', (event) => {
     const sq = cellSquare(event.target);
     if (sq !== null) activate(sq);
+  });
+  attachDrag(boardHost, controller, () => {
+    if (soundOn && controller.plies > shownPlies) sound.play(controller.lastMoveWasCapture);
+    render();
   });
   boardHost.addEventListener('keydown', (event) => {
     const sq = cellSquare(event.target);
