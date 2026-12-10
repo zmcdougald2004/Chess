@@ -88,7 +88,8 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #62): Add a jsdom test for a promotion capture, covering sound and the captured list on the `choosePromotion` path. Status: pending
   - 💡 **Reviewer suggestion** (from PR #62): Consider a material-difference indicator next to the captured strips. Status: pending
 
-## M4: Stretch (only after M3, and only if the maintainer says go)
+## M4: Stretch 
 - [ ] M4.1 Simple computer opponent (minimax + alpha-beta) in a web worker.
   - 💡 **Reviewer suggestion** (from PR #41): `gameStatus` scans all history keys on every call; keep a repetition count map if the search calls it in a hot loop. Status: pending
 - [ ] M4.2 Play-vs-computer difficulty levels.
+- [ ] M4.3 Read back through issue #31 "Reviewer follow-ups  backlog" and start working on implimenting them
