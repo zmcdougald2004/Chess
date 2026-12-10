@@ -90,6 +90,6 @@ on desktop and phone.
 
 ## M4: Stretch 
 - [ ] M4.1 Simple computer opponent (minimax + alpha-beta) in a web worker.
-  - 💡 **Reviewer suggestion** (from PR #41): `gameStatus` scans all history keys on every call; keep a repetition count map if the search calls it in a hot loop. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #41): `gameStatus` scans all history keys on every call; keep a repetition count map if the search calls it in a hot loop. Status: declined
 - [ ] M4.2 Play-vs-computer difficulty levels.
 - [ ] M4.3 Read back through issue #31 "Reviewer follow-ups  backlog" and start working on implimenting them
