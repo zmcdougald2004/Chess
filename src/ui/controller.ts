@@ -158,6 +158,13 @@ export class GameController {
     return true;
   }
 
+  /** Clears the selection. Returns true if there was one. */
+  clearSelection(): boolean {
+    if (this.selectedSquare === null) return false;
+    this.selectedSquare = null;
+    return true;
+  }
+
   /** Handles a click on a square. Returns true if anything changed. */
   click(sq: Square): boolean {
     if (this.pendingPromotion) return this.cancelPromotion();
