@@ -53,8 +53,8 @@ on desktop and phone.
 - [ ] M2.2 Click-to-move: select a piece, highlight its legal moves, move.
       Show whose turn it is.
 - [ ] M2.3 Promotion picker, check highlight, game-over banner, New game, title on top of screen, chess board fills most of screen.
-  - 💡 **Reviewer suggestion** (from PR #33): Use event delegation on a persistent board element instead of re-attaching a click listener on every render, and move the `renderBoard` doc comment back above the function (it sits above `BoardView`). Status: pending
-  - 💡 **Reviewer suggestion** (from PR #33): Show checkmate/stalemate status and stop accepting moves once the game is over (needs M1.6). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #33): Use event delegation on a persistent board element instead of re-attaching a click listener on every render, and move the `renderBoard` doc comment back above the function (it sits above `BoardView`). Status: approved
+  - 💡 **Reviewer suggestion** (from PR #33): Show checkmate/stalemate status and stop accepting moves once the game is over (needs M1.6). Status: approved
 - [ ] M2.4 Move list in SAN, Undo, Flip board.
   - 💡 **Reviewer suggestion** (from PR #41): Add a move-list or SAN helper for the UI history panel (overlaps M1.7). Status: pending
 
