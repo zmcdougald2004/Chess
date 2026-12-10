@@ -207,7 +207,7 @@ body { margin: 0; }
 .move-list { list-style: none; margin: 0.5rem auto; padding: 0.5rem 1rem; width: min(94vw, 900px); max-height: 8rem; overflow-y: auto; font: 500 0.95rem monospace; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
 .move-list li { display: inline-block; margin-right: 1rem; }
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
-.new-game, .undo, .flip { display: block; margin: 0.75rem auto; font: 600 1rem sans-serif; padding: 0.5rem 1.25rem; cursor: pointer; }
+.new-game, .undo, .flip, .sound-toggle { display: block; margin: 0.75rem auto; font: 600 1rem sans-serif; padding: 0.5rem 1.25rem; cursor: pointer; }
 .piece { line-height: 1; user-select: none; }
 .square .piece { font-size: min(8.75vw, calc((100vh - 12rem) * 0.0875), 78px); }
 @supports (font-size: 1cqmin) { .square .piece { font-size: 70cqmin; } }
