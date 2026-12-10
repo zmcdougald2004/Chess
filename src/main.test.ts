@@ -51,6 +51,7 @@ describe('main.ts wiring', () => {
       if (!el) throw new Error(name);
       return el;
     };
+    const original = document.elementFromPoint;
     document.elementFromPoint = () => at('e4');
     const fire = (target: Element, type: string, x: number): void => {
       const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: x });
@@ -63,6 +64,7 @@ describe('main.ts wiring', () => {
     fire(piece, 'pointerdown', 0);
     fire(board, 'pointermove', 40);
     fire(document.querySelector('.board') as Element, 'pointerup', 40);
+    document.elementFromPoint = original;
     expect(turnText()).toBe('Black to move');
     expect(document.querySelector('.move-list')?.textContent).toBe('1. e4');
   });

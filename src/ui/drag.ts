@@ -61,6 +61,10 @@ export function attachDrag(
     if (!d || event.pointerId !== d.pointerId) return;
     if (!d.active) {
       if (Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < DRAG_THRESHOLD) return;
+      if (controller.state.board[d.from]?.color !== controller.state.turn) {
+        drag = null; // only the side to move can drag; never touch the controller
+        return;
+      }
       if (controller.selected !== d.from) {
         controller.click(d.from);
         if (controller.selected !== d.from) {

@@ -91,6 +91,17 @@ describe('attachDrag', () => {
     expect(document.querySelector('.drag-ghost')).toBeNull();
   });
 
+  it('does not capture when dragging an enemy piece while one of ours is selected', () => {
+    setup('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1');
+    cell('e4').click();
+    expect(controller.selected).toBe(nameToSquare('e4'));
+    drag('d5', 'a1');
+    expect(controller.state.turn).toBe('w');
+    expect(controller.state.board[nameToSquare('d5')]).toEqual({ color: 'b', type: 'p' });
+    expect(controller.state.board[nameToSquare('e4')]).toEqual({ color: 'w', type: 'p' });
+    expect(document.querySelector('.drag-ghost')).toBeNull();
+  });
+
   it('treats a tiny movement as a click, which still selects and moves', () => {
     dropOn = 'e2';
     cell('e2').querySelector('.piece')?.dispatchEvent(pointer('pointerdown', 10, 10));
