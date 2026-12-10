@@ -76,8 +76,8 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #60): The keyboard cursor can sit on a stale square after Undo or a move until the next interaction (harmless); reset it on re-render. Status: pending
   - 💡 **Reviewer suggestion** (from PR #60): Add a visible focus/contrast check on the promotion picker for touch and narrow screens. Status: pending
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
-  - 💡 **Reviewer suggestion** (from PR #44): `toPgn` doesn't wrap movetext at 80 columns, as PGN export convention asks. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #44): PGN import: parse headers and movetext, including comments, variations and NAGs (only if the UI loads games). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #44): `toPgn` doesn't wrap movetext at 80 columns, as PGN export convention asks. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #44): PGN import: parse headers and movetext, including comments, variations and NAGs (only if the UI loads games). Status: approved
 - [ ] M3.4 Last-move highlight, captured pieces, optional move sounds.
 
 ## M4: Stretch (only after M3, and only if the maintainer says go)
