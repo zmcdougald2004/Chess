@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseFen, START_FEN } from './fen';
-import { isInCheck, isSquareAttacked, legalMoves } from './check';
+import { isInCheck, isSquareAttacked, kingSquare, legalMoves } from './check';
 import { nameToSquare, squareToName } from './square';
 
 function legalFrom(fen: string, from: string): string[] {
@@ -102,5 +102,14 @@ describe('legalMoves', () => {
     const s = parseFen('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
     expect(isInCheck(s, 'b')).toBe(false);
     expect(legalMoves(s)).toHaveLength(0);
+  });
+});
+
+describe('kingSquare', () => {
+  it('finds each king, or null when absent', () => {
+    const { board } = parseFen(START_FEN);
+    expect(kingSquare(board, 'w')).toBe(nameToSquare('e1'));
+    expect(kingSquare(board, 'b')).toBe(nameToSquare('e8'));
+    expect(kingSquare(new Array(64).fill(null), 'w')).toBeNull();
   });
 });

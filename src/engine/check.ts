@@ -81,10 +81,16 @@ export function isSquareAttacked(board: Board, sq: Square, by: Color): boolean {
   return false;
 }
 
+/** The square of `color`'s king, or null if the board has none. */
+export function kingSquare(board: Board, color: Color): Square | null {
+  const sq = board.findIndex((p) => p?.type === 'k' && p.color === color);
+  return sq < 0 ? null : sq;
+}
+
 /** True if `color`'s king is attacked. A board with no such king is not in check. */
 export function isInCheck(state: GameState, color: Color): boolean {
-  const king = state.board.findIndex((p) => p?.type === 'k' && p.color === color);
-  if (king < 0) return false;
+  const king = kingSquare(state.board, color);
+  if (king === null) return false;
   return isSquareAttacked(state.board, king, color === 'w' ? 'b' : 'w');
 }
 

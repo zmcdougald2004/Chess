@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { START_FEN, nameToSquare, parseFen } from '../engine';
+import type { PromotionPiece } from '../engine';
 import { GameController } from './controller';
 
 const sq = nameToSquare;
@@ -123,5 +124,108 @@ describe('GameController', () => {
     c.click(sq('e1'));
     c.click(sq('g1'));
     expect(c.state.board[sq('f1')]).toEqual({ color: 'w', type: 'r' });
+  });
+
+  const play = (c: GameController, ...moves: string[]): void => {
+    for (const m of moves) c.click(sq(m.slice(0, 2))), c.click(sq(m.slice(2, 4)));
+  };
+
+  it('lists moves in SAN as numbered pairs', () => {
+    const c = fresh();
+    expect(c.moveList).toEqual([]);
+    play(c, 'e2e4', 'e7e5', 'g1f3');
+    expect(c.moveList).toEqual([
+      { number: 1, white: 'e4', black: 'e5' },
+      { number: 2, white: 'Nf3' },
+    ]);
+  });
+
+  it('numbers the list from a Black-to-move start', () => {
+    const c = new GameController(parseFen('4k3/8/8/8/8/8/P7/4K3 b - - 0 7'));
+    play(c, 'e8e7', 'e1e2');
+    expect(c.moveList).toEqual([
+      { number: 7, black: 'Ke7' },
+      { number: 8, white: 'Ke2' },
+    ]);
+  });
+
+  it('records a promotion in SAN', () => {
+    const c = new GameController(parseFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1'));
+    play(c, 'e7e8');
+    c.choosePromotion('q');
+    expect(c.moveList).toEqual([{ number: 1, white: 'e8=Q+' }]);
+  });
+
+  it('undoes the last move and clears selection', () => {
+    const c = fresh();
+    expect(c.undo()).toBe(false);
+    play(c, 'e2e4', 'e7e5');
+    c.click(sq('g1'));
+    expect(c.undo()).toBe(true);
+    expect(c.selected).toBeNull();
+    expect(c.state.turn).toBe('b');
+    expect(c.state.board[sq('e5')]).toBeNull();
+    expect(c.moveList).toEqual([{ number: 1, white: 'e4' }]);
+    expect(c.undo()).toBe(true);
+    expect(c.state.board[sq('e2')]).toEqual({ color: 'w', type: 'p' });
+    expect(c.moveList).toEqual([]);
+  });
+
+  it('undo updates the check highlight and turn text', () => {
+    const c = new GameController(parseFen('4k3/8/8/8/8/8/8/K3R3 w - - 0 1'));
+    play(c, 'e1e7');
+    expect(c.checkSquare).toBe(sq('e8'));
+    expect(c.turnText).toBe('Black to move (check)');
+    c.undo();
+    expect(c.checkSquare).toBeNull();
+    expect(c.turnText).toBe('White to move');
+  });
+
+  it('undo after game over re-enables play', () => {
+    const c = new GameController(parseFen('7k/8/6K1/8/8/8/8/Q7 w - - 0 1'));
+    play(c, 'a1a8');
+    expect(c.isOver).toBe(true);
+    expect(c.click(sq('g6'))).toBe(false);
+    expect(c.undo()).toBe(true);
+    expect(c.isOver).toBe(false);
+    expect(c.click(sq('g6'))).toBe(true);
+    expect(c.selected).toBe(sq('g6'));
+  });
+
+  it('undo dismisses a pending promotion', () => {
+    const c = new GameController(parseFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1'));
+    play(c, 'a1a2', 'h8g8', 'e7e8');
+    expect(c.promotion).not.toBeNull();
+    expect(c.undo()).toBe(true);
+    expect(c.promotion).toBeNull();
+    expect(c.moveList).toEqual([{ number: 1, white: 'Ka2' }]);
+  });
+
+  it('reset clears the move list', () => {
+    const c = fresh();
+    play(c, 'e2e4');
+    c.reset();
+    expect(c.moveList).toEqual([]);
+  });
+
+  it('flips the board view and back, and keeps it across reset', () => {
+    const c = fresh();
+    expect(c.flipped).toBe(false);
+    c.flip();
+    expect(c.flipped).toBe(true);
+    c.reset();
+    expect(c.flipped).toBe(true);
+    c.flip();
+    expect(c.flipped).toBe(false);
+  });
+
+  it('choosePromotion returns false for an invalid piece or when nothing is pending', () => {
+    const c = new GameController(parseFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1'));
+    expect(c.choosePromotion('q')).toBe(false);
+    play(c, 'e7e8');
+    expect(c.choosePromotion('k' as PromotionPiece)).toBe(false);
+    expect(c.promotion).not.toBeNull();
+    expect(c.state.turn).toBe('w');
+    expect(c.moveList).toEqual([]);
   });
 });

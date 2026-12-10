@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { START_FEN, parseFen } from '../engine';
-import { renderBoard, renderPromotionPicker } from './board';
+import { renderBoard, renderMoveList, renderPromotionPicker } from './board';
 
 const squares = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('.square'));
 const at = (el: HTMLElement, name: string) =>
@@ -70,5 +70,29 @@ describe('renderPromotionPicker', () => {
     expect(btns.map((b) => b.dataset.piece)).toEqual(['q', 'r', 'b', 'n']);
     expect(btns[0]?.getAttribute('aria-label')).toBe('Promote to queen');
     expect(btns[0]?.textContent).toBe('♕');
+  });
+});
+
+describe('flipped board and move list', () => {
+  it('renders from the Black side when flipped', () => {
+    const el = renderBoard(parseFen(START_FEN).board, { flipped: true });
+    const names = squares(el).map((s) => s.dataset.square);
+    expect(names[0]).toBe('h1');
+    expect(names[63]).toBe('a8');
+    expect(el.querySelectorAll('.rank-label')).toHaveLength(8);
+    expect(at(el, 'h1')?.querySelector('.rank-label')?.textContent).toBe('1');
+    expect(at(el, 'h1')?.querySelector('.file-label')).toBeNull();
+    expect(at(el, 'a8')?.querySelector('.file-label')?.textContent).toBe('a');
+  });
+
+  it('renders numbered SAN pairs', () => {
+    const el = renderMoveList([
+      { number: 1, white: 'e4', black: 'e5' },
+      { number: 2, black: 'Nc6' },
+    ]);
+    expect(Array.from(el.querySelectorAll('li')).map((l) => l.textContent)).toEqual([
+      '1. e4 e5',
+      '2. ... Nc6',
+    ]);
   });
 });

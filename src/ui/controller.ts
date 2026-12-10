@@ -1,4 +1,13 @@
-import { createGame, gameStatus, isInCheck, legalMoves, playMove } from '../engine';
+import {
+  createGame,
+  gameStatus,
+  isInCheck,
+  kingSquare,
+  legalMoves,
+  playMove,
+  toSan,
+  undoMove,
+} from '../engine';
 import type { Game, GameState, GameStatus, Move, PromotionPiece, Square } from '../engine';
 
 const DRAW_TEXT = {
@@ -15,12 +24,21 @@ export interface PendingPromotion {
   readonly options: readonly PromotionPiece[];
 }
 
+/** One numbered row of the move list. */
+export interface MoveRow {
+  readonly number: number;
+  readonly white?: string;
+  readonly black?: string;
+}
+
 /** Click-to-move logic. Chess rules come from the engine; this only tracks selection. */
 export class GameController {
   private game: Game;
   private selectedSquare: Square | null = null;
   private pendingPromotion: PendingPromotion | null = null;
   private readonly initial: GameState;
+  private readonly sans: string[] = [];
+  private isFlipped = false;
 
   /** The game keeps its own copy of `initial`, so `reset()` can start over from it. */
   constructor(initial: GameState) {
@@ -40,6 +58,29 @@ export class GameController {
     return this.pendingPromotion;
   }
 
+  /** True when the board is shown from Black's side. */
+  get flipped(): boolean {
+    return this.isFlipped;
+  }
+
+  /** The moves played so far in SAN, in numbered pairs. */
+  get moveList(): MoveRow[] {
+    const blackFirst = this.initial.turn === 'b';
+    const rows: { number: number; white?: string; black?: string }[] = [];
+    this.sans.forEach((san, i) => {
+      const n = i + (blackFirst ? 1 : 0);
+      const last = rows[rows.length - 1];
+      if (n % 2 === 0) {
+        rows.push({ number: this.initial.fullmoveNumber + n / 2, white: san });
+      } else if (last && i > 0) {
+        last.black = san;
+      } else {
+        rows.push({ number: this.initial.fullmoveNumber + (n - 1) / 2, black: san });
+      }
+    });
+    return rows;
+  }
+
   get status(): GameStatus {
     return gameStatus(this.game);
   }
@@ -51,9 +92,7 @@ export class GameController {
   /** The square of the king in check, if the side to move is in check. */
   get checkSquare(): Square | null {
     const { board, turn } = this.game.state;
-    if (!isInCheck(this.game.state, turn)) return null;
-    const sq = board.findIndex((p) => p?.type === 'k' && p.color === turn);
-    return sq < 0 ? null : sq;
+    return isInCheck(this.game.state, turn) ? kingSquare(board, turn) : null;
   }
 
   /** Legal destinations for the selected piece. */
@@ -79,13 +118,34 @@ export class GameController {
     this.game = createGame(structuredClone(this.initial));
     this.selectedSquare = null;
     this.pendingPromotion = null;
+    this.sans.length = 0;
+  }
+
+  /** Shows the board from the other side. */
+  flip(): void {
+    this.isFlipped = !this.isFlipped;
+  }
+
+  /** Takes back the last move. Returns true if a move was undone. */
+  undo(): boolean {
+    if (!undoMove(this.game)) return false;
+    this.sans.pop();
+    this.selectedSquare = null;
+    this.pendingPromotion = null;
+    return true;
+  }
+
+  private play(move: Move): void {
+    const san = toSan(this.game.state, move);
+    playMove(this.game, move);
+    this.sans.push(san);
   }
 
   /** Plays the pending promotion with the chosen piece. Returns true if a move was made. */
   choosePromotion(piece: PromotionPiece): boolean {
     const p = this.pendingPromotion;
     if (!p || !p.options.includes(piece)) return false;
-    playMove(this.game, { from: p.from, to: p.to, promotion: piece });
+    this.play({ from: p.from, to: p.to, promotion: piece });
     this.selectedSquare = null;
     this.pendingPromotion = null;
     return true;
@@ -114,7 +174,7 @@ export class GameController {
         this.pendingPromotion = { from, to: sq, options };
         return true;
       }
-      playMove(this.game, first);
+      this.play(first);
       this.selectedSquare = null;
       return true;
     }
