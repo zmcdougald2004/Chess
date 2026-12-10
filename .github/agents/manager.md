@@ -42,7 +42,7 @@ in it.
    "Reviewer suggestions" below for that PR. On any run, also check that
    every merged agent PR's suggestions are already in the roadmap.
 4. **Plan the next task, if there's capacity.** Capacity rules:
-   - At most **one** issue labelled `agent:in-progress` at a time.
+   - At most **two** issue labelled `agent:in-progress` at a time.
    - At most **two** open PRs labelled `agent-pr` waiting for review or
      merge. If there are already two, wait for the maintainer.
    - Don't start a task that depends on an unmerged PR.
