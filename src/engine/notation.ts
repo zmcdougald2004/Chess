@@ -99,7 +99,25 @@ function escapeTag(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
-/** Exports the game as PGN: Seven Tag Roster, numbered movetext and result. */
+const PGN_LINE_WIDTH = 80;
+
+/** Joins tokens with spaces, starting a new line before any token that would pass `width` columns. */
+function wrapTokens(tokens: string[], width: number): string {
+  const lines: string[] = [];
+  let line = '';
+  for (const token of tokens) {
+    if (line !== '' && line.length + 1 + token.length > width) {
+      lines.push(line);
+      line = token;
+    } else {
+      line = line === '' ? token : `${line} ${token}`;
+    }
+  }
+  if (line !== '') lines.push(line);
+  return lines.join('\n');
+}
+
+/** Exports the game as PGN: Seven Tag Roster, numbered movetext (wrapped at 80 columns) and result. */
 export function toPgn(game: Game, headers: PgnHeaders = {}): string {
   // Rewind a copy of the state to the starting position.
   const start: GameState = {
@@ -136,5 +154,5 @@ export function toPgn(game: Game, headers: PgnHeaders = {}): string {
   tokens.push(result);
 
   const head = tags.map(([k, v]) => `[${k} "${escapeTag(v)}"]`).join('\n');
-  return `${head}\n\n${tokens.join(' ')}\n`;
+  return `${head}\n\n${wrapTokens(tokens, PGN_LINE_WIDTH)}\n`;
 }
