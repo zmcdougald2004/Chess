@@ -78,6 +78,7 @@ on desktop and phone.
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
   - 💡 **Reviewer suggestion** (from PR #44): `toPgn` doesn't wrap movetext at 80 columns, as PGN export convention asks. Status: approved
   - 💡 **Reviewer suggestion** (from PR #44): PGN import: parse headers and movetext, including comments, variations and NAGs (only if the UI loads games). Status: approved
+  - 💡 **Reviewer suggestion** (from PR #64): `parseSaved` accepts any numbers for `from`/`to`; safe because `replay` checks legality, but add an integer range check (0-63). Status: pending
 - [ ] M3.4 Last-move highlight, captured pieces, optional move sounds.
   - 💡 **Reviewer suggestion** (from PR #62): En passant capture detection in `GameController.play` (`move.to === enPassant` with a pawn changing file) is chess logic in `src/ui/`; prefer an engine-provided captured piece or `Move` flag. Status: pending
   - 💡 **Reviewer suggestion** (from PR #62): `src/ui/sound.ts` has no fallback for older Safari, which only has `webkitAudioContext`. Status: pending
