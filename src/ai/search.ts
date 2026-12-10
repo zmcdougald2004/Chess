@@ -47,29 +47,41 @@ function negamax(state: GameState, depth: number, ply: number, alpha: number, be
   return best;
 }
 
+/** Named difficulty levels and the search depth (in plies) each one uses. */
+export const DIFFICULTY_DEPTH = { easy: 1, medium: 2, hard: 4 } as const;
+export type Difficulty = keyof typeof DIFFICULTY_DEPTH;
+
 /**
  * Picks a move for the side to move by minimax with alpha-beta pruning to `depth` plies,
  * scoring leaves by material. Returns null when there are no legal moves.
+ * Moves that tie for best are chosen between at random using `rng` (returns [0, 1)).
  * The input state is not changed. Fifty-move and repetition draws are not considered.
  */
-export function findBestMove(input: GameState, depth: number): Move | null {
+export function findBestMove(
+  input: GameState,
+  depth: number,
+  rng: () => number = Math.random,
+): Move | null {
   const state = structuredClone(input);
   const moves = ordered(state, legalMoves(state));
-  const first = moves[0];
-  if (!first) return null;
+  if (moves.length === 0) return null;
   const plies = Math.max(1, Math.floor(depth));
-  let best = first;
+  let best: Move[] = [];
   let bestScore = -Infinity;
-  let alpha = -Infinity;
   for (const move of moves) {
     const undo = makeMove(state, move);
+    // Scores are integers, so a window one below the best keeps ties exact instead of pruned.
+    const alpha = bestScore === -Infinity ? -Infinity : bestScore - 1;
     const score = -negamax(state, plies - 1, 1, -Infinity, -alpha);
     unmakeMove(state, undo);
     if (score > bestScore) {
       bestScore = score;
-      best = move;
+      best = [move];
+    } else if (score === bestScore) {
+      best.push(move);
     }
-    if (bestScore > alpha) alpha = bestScore;
   }
-  return { from: best.from, to: best.to, ...(best.promotion ? { promotion: best.promotion } : {}) };
+  const pick = best[Math.min(best.length - 1, Math.floor(rng() * best.length))];
+  if (!pick) return null;
+  return { from: pick.from, to: pick.to, ...(pick.promotion ? { promotion: pick.promotion } : {}) };
 }
