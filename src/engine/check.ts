@@ -2,7 +2,7 @@ import type { Board, Color, GameState, PieceType, Square } from './types';
 import { fileOf, rankOf, squareFromCoords } from './square';
 import type { Move } from './moves';
 import { generateMoves } from './moves';
-import { applyMove } from './apply';
+import { makeMove, unmakeMove } from './apply';
 
 type Direction = readonly [file: number, rank: number];
 
@@ -122,9 +122,17 @@ function castlingMoves(state: GameState): Move[] {
   return moves;
 }
 
-/** Fully legal moves for the side to move, including castling, en passant and promotion. */
+/**
+ * Fully legal moves for the side to move, including castling, en passant and promotion.
+ * Uses make/unmake on `state` internally; it is restored before returning.
+ */
 export function legalMoves(state: GameState): Move[] {
   const { turn } = state;
-  const legal = generateMoves(state).filter((m) => !isInCheck(applyMove(state, m), turn));
+  const legal = generateMoves(state).filter((m) => {
+    const undo = makeMove(state, m);
+    const ok = !isInCheck(state, turn);
+    unmakeMove(state, undo);
+    return ok;
+  });
   return [...legal, ...castlingMoves(state)];
 }
