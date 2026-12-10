@@ -8,7 +8,16 @@ import {
   toSan,
   undoMove,
 } from '../engine';
-import type { Game, GameState, GameStatus, Move, PromotionPiece, Square } from '../engine';
+import type {
+  Game,
+  GameState,
+  GameStatus,
+  Move,
+  Piece,
+  PieceType,
+  PromotionPiece,
+  Square,
+} from '../engine';
 
 const DRAW_TEXT = {
   stalemate: 'Draw by stalemate',
@@ -31,6 +40,19 @@ export interface MoveRow {
   readonly black?: string;
 }
 
+/** The squares of the most recent move. */
+export interface LastMove {
+  readonly from: Square;
+  readonly to: Square;
+}
+
+interface PlayedMove extends LastMove {
+  /** The piece this move captured, if any. */
+  readonly captured: Piece | null;
+}
+
+const CAPTURE_ORDER: readonly PieceType[] = ['q', 'r', 'b', 'n', 'p'];
+
 /** Click-to-move logic. Chess rules come from the engine; this only tracks selection. */
 export class GameController {
   private game: Game;
@@ -38,6 +60,7 @@ export class GameController {
   private pendingPromotion: PendingPromotion | null = null;
   private readonly initial: GameState;
   private readonly sans: string[] = [];
+  private readonly played: PlayedMove[] = [];
   private isFlipped = false;
 
   /** The game keeps its own copy of `initial`, so `reset()` can start over from it. */
@@ -81,6 +104,30 @@ export class GameController {
     return rows;
   }
 
+  /** From and to squares of the last move played, or null at the start. */
+  get lastMove(): LastMove | null {
+    const m = this.played[this.played.length - 1];
+    return m ? { from: m.from, to: m.to } : null;
+  }
+
+  /** Number of moves played so far. */
+  get plies(): number {
+    return this.played.length;
+  }
+
+  /** True if the last move played was a capture. */
+  get lastMoveWasCapture(): boolean {
+    return this.played[this.played.length - 1]?.captured != null;
+  }
+
+  /** Pieces captured by `color` (so they are the opponent's pieces), most valuable first. */
+  capturedBy(color: 'w' | 'b'): Piece[] {
+    const taken = this.played.flatMap((m) =>
+      m.captured && m.captured.color !== color ? [m.captured] : [],
+    );
+    return taken.sort((a, b) => CAPTURE_ORDER.indexOf(a.type) - CAPTURE_ORDER.indexOf(b.type));
+  }
+
   get status(): GameStatus {
     return gameStatus(this.game);
   }
@@ -119,6 +166,7 @@ export class GameController {
     this.selectedSquare = null;
     this.pendingPromotion = null;
     this.sans.length = 0;
+    this.played.length = 0;
   }
 
   /** Shows the board from the other side. */
@@ -130,15 +178,23 @@ export class GameController {
   undo(): boolean {
     if (!undoMove(this.game)) return false;
     this.sans.pop();
+    this.played.pop();
     this.selectedSquare = null;
     this.pendingPromotion = null;
     return true;
   }
 
   private play(move: Move): void {
+    const { board, enPassant } = this.game.state;
+    const mover = board[move.from];
+    let captured = board[move.to] ?? null;
+    if (!captured && mover?.type === 'p' && move.to === enPassant && move.from % 8 !== move.to % 8) {
+      captured = { color: mover.color === 'w' ? 'b' : 'w', type: 'p' };
+    }
     const san = toSan(this.game.state, move);
     playMove(this.game, move);
     this.sans.push(san);
+    this.played.push({ from: move.from, to: move.to, captured });
   }
 
   /** Plays the pending promotion with the chosen piece. Returns true if a move was made. */
@@ -155,6 +211,13 @@ export class GameController {
   cancelPromotion(): boolean {
     if (!this.pendingPromotion) return false;
     this.pendingPromotion = null;
+    return true;
+  }
+
+  /** Clears the selection. Returns true if there was one. */
+  clearSelection(): boolean {
+    if (this.selectedSquare === null) return false;
+    this.selectedSquare = null;
     return true;
   }
 

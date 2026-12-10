@@ -28,8 +28,29 @@ export interface BoardView {
   targets?: readonly Square[];
   /** Square of a king in check. */
   check?: Square | null;
+  /** From and to squares of the last move. */
+  lastMove?: { from: Square; to: Square } | null;
   /** Show the board from Black's side. */
   flipped?: boolean;
+  /** Square in the tab order (roving tabindex). Defaults to the selection, else the first square. */
+  focus?: Square | null;
+}
+
+/**
+ * Next square for an arrow key, in screen directions (so it follows a flipped board).
+ * Returns null for other keys or at the board edge.
+ */
+export function moveFocus(sq: Square, key: string, flipped = false): Square | null {
+  const sign = flipped ? -1 : 1;
+  let file = fileOf(sq);
+  let rank = rankOf(sq);
+  if (key === 'ArrowRight') file += sign;
+  else if (key === 'ArrowLeft') file -= sign;
+  else if (key === 'ArrowUp') rank += sign;
+  else if (key === 'ArrowDown') rank -= sign;
+  else return null;
+  if (file < 0 || file > 7 || rank < 0 || rank > 7) return null;
+  return squareFromCoords(file, rank);
 }
 
 /** Builds the board element. Rows run rank 8 to rank 1 (white at the bottom). */
@@ -40,6 +61,8 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
   root.setAttribute('aria-label', 'Chess board');
 
   const flipped = view.flipped === true;
+  const firstSquare = squareFromCoords(flipped ? 7 : 0, flipped ? 0 : 7);
+  const tabSquare = view.focus ?? view.selected ?? firstSquare;
   for (let r = 0; r < 8; r++) {
     const rank = flipped ? r : 7 - r;
     const row = document.createElement('div');
@@ -54,12 +77,17 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
       cell.className = `square ${(fileOf(sq) + rankOf(sq)) % 2 === 0 ? 'dark' : 'light'}`;
       cell.setAttribute('role', 'gridcell');
       cell.dataset.square = name;
-      cell.setAttribute(
-        'aria-label',
-        piece ? `${pieceLabel(piece)} on ${name}` : `empty square ${name}`,
-      );
+      const states: string[] = [];
+      if (view.selected === sq) states.push('selected');
+      if (view.targets?.includes(sq)) states.push(piece ? 'capture available' : 'legal move');
+      if (view.check === sq) states.push('in check');
+      const base = piece ? `${pieceLabel(piece)} on ${name}` : `empty square ${name}`;
+      cell.setAttribute('aria-label', states.length ? `${base}, ${states.join(', ')}` : base);
+      cell.setAttribute('aria-selected', view.selected === sq ? 'true' : 'false');
+      cell.tabIndex = sq === tabSquare ? 0 : -1;
       if (view.selected === sq) cell.classList.add('selected');
       if (view.check === sq) cell.classList.add('check');
+      if (view.lastMove?.from === sq || view.lastMove?.to === sq) cell.classList.add('last-move');
       if (view.targets?.includes(sq)) {
         cell.classList.add('target');
         if (piece) cell.classList.add('capture');
@@ -76,6 +104,27 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
       row.appendChild(cell);
     }
     root.appendChild(row);
+  }
+  return root;
+}
+
+/** Builds one side's captured-pieces strip: the opponent pieces `color` has taken. */
+export function renderCaptured(color: Color, pieces: readonly Piece[]): HTMLElement {
+  const root = document.createElement('div');
+  root.className = `captured captured-${color}`;
+  root.setAttribute('role', 'group');
+  const who = COLOR_NAMES[color];
+  root.setAttribute(
+    'aria-label',
+    pieces.length === 0 ? `Pieces captured by ${who}: none` : `Pieces captured by ${who}`,
+  );
+  for (const p of pieces) {
+    const span = document.createElement('span');
+    span.className = `piece ${p.color}`;
+    span.setAttribute('role', 'img');
+    span.setAttribute('aria-label', pieceLabel(p));
+    span.textContent = GLYPHS[p.color][p.type];
+    root.appendChild(span);
   }
   return root;
 }
@@ -121,6 +170,7 @@ export function renderMoveList(rows: readonly MoveRow[]): HTMLElement {
   return root;
 }
 
+/** Rank/file labels are decoration (aria-hidden): each square's aria-label already names it. */
 function coord(cls: string, text: string): HTMLElement {
   const el = document.createElement('span');
   el.className = cls;
@@ -138,10 +188,18 @@ body { margin: 0; }
 .square.light { background: #f0d9b5; }
 .square.dark { background: #b58863; }
 .square { cursor: pointer; }
+.square:hover { filter: brightness(1.08); }
+.square:focus { outline: none; }
+.square:focus-visible { outline: 3px solid #1a5fb4; outline-offset: -3px; z-index: 1; }
+.promotion-choice:hover { background: #f6e3bf; }
+.promotion-choice:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
 .square.selected { background: #f6f669; }
+.square.last-move { box-shadow: inset 0 0 0 100cqmin rgba(255, 213, 0, 0.35); }
 .square.check { background: radial-gradient(circle, #ff4d4d 30%, #c0392b 100%); }
 .square.target::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 85, 30, 0.5); pointer-events: none; }
 .square.target.capture::after { width: 90%; height: 90%; background: none; border: 4px solid rgba(20, 85, 30, 0.5); box-sizing: border-box; }
+.captured { display: flex; flex-wrap: wrap; justify-content: center; min-height: 1.6rem; margin: 0.25rem auto; width: min(96vw, 900px); }
+.captured .piece { font-size: 1.4rem; }
 .turn { text-align: center; font: 600 1.1rem sans-serif; margin: 0.75rem 0; }
 .game-over { text-align: center; font: 700 1.2rem sans-serif; margin: 0.5rem auto; padding: 0.5rem 1rem; width: fit-content; background: #333; color: #fff; border-radius: 6px; }
 .promotion { display: flex; justify-content: center; gap: 0.5rem; margin: 0.5rem 0; }
