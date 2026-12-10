@@ -67,13 +67,17 @@ on desktop and phone.
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
   - 💡 **Reviewer suggestion** (from PR #26): `container-type: size` / `cqmin` need a modern browser; add a font-size fallback. Status: approved
 - [ ] M3.2 Keyboard play and screen-reader labels.
-  - 💡 **Reviewer suggestion** (from PR #48): Let the promotion picker be dismissed with Escape, and improve keyboard focus handling. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #53): Keyboard shortcuts for undo and flip. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #48): Let the promotion picker be dismissed with Escape, and improve keyboard focus handling. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #53): Keyboard shortcuts for undo and flip. Status: declined
+  - 💡 **Reviewer suggestion** (from PR #60): Arrow-key navigation updates `tabindex` by hand without a re-render, duplicating the logic in `renderBoard`; consider sharing it. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #60): Merge the separate `../engine` imports (`nameToSquare`, `parseFen`) in `app.test.ts`. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #60): The keyboard cursor can sit on a stale square after Undo or a move until the next interaction (harmless); reset it on re-render. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #60): Add a visible focus/contrast check on the promotion picker for touch and narrow screens. Status: pending
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
-  - 💡 **Reviewer suggestion** (from PR #44): `toPgn` doesn't wrap movetext at 80 columns, as PGN export convention asks. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #44): PGN import: parse headers and movetext, including comments, variations and NAGs (only if the UI loads games). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #44): `toPgn` doesn't wrap movetext at 80 columns, as PGN export convention asks. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #44): PGN import: parse headers and movetext, including comments, variations and NAGs (only if the UI loads games). Status: approved
 - [ ] M3.4 Last-move highlight, captured pieces, optional move sounds.
 
 ## M4: Stretch (only after M3, and only if the maintainer says go)
