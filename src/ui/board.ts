@@ -30,6 +30,25 @@ export interface BoardView {
   check?: Square | null;
   /** Show the board from Black's side. */
   flipped?: boolean;
+  /** Square in the tab order (roving tabindex). Defaults to the selection, else the first square. */
+  focus?: Square | null;
+}
+
+/**
+ * Next square for an arrow key, in screen directions (so it follows a flipped board).
+ * Returns null for other keys or at the board edge.
+ */
+export function moveFocus(sq: Square, key: string, flipped = false): Square | null {
+  const sign = flipped ? -1 : 1;
+  let file = fileOf(sq);
+  let rank = rankOf(sq);
+  if (key === 'ArrowRight') file += sign;
+  else if (key === 'ArrowLeft') file -= sign;
+  else if (key === 'ArrowUp') rank += sign;
+  else if (key === 'ArrowDown') rank -= sign;
+  else return null;
+  if (file < 0 || file > 7 || rank < 0 || rank > 7) return null;
+  return squareFromCoords(file, rank);
 }
 
 /** Builds the board element. Rows run rank 8 to rank 1 (white at the bottom). */
@@ -40,6 +59,8 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
   root.setAttribute('aria-label', 'Chess board');
 
   const flipped = view.flipped === true;
+  const firstSquare = squareFromCoords(flipped ? 7 : 0, flipped ? 0 : 7);
+  const tabSquare = view.focus ?? view.selected ?? firstSquare;
   for (let r = 0; r < 8; r++) {
     const rank = flipped ? r : 7 - r;
     const row = document.createElement('div');
@@ -54,10 +75,14 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
       cell.className = `square ${(fileOf(sq) + rankOf(sq)) % 2 === 0 ? 'dark' : 'light'}`;
       cell.setAttribute('role', 'gridcell');
       cell.dataset.square = name;
-      cell.setAttribute(
-        'aria-label',
-        piece ? `${pieceLabel(piece)} on ${name}` : `empty square ${name}`,
-      );
+      const states: string[] = [];
+      if (view.selected === sq) states.push('selected');
+      if (view.targets?.includes(sq)) states.push(piece ? 'capture available' : 'legal move');
+      if (view.check === sq) states.push('in check');
+      const base = piece ? `${pieceLabel(piece)} on ${name}` : `empty square ${name}`;
+      cell.setAttribute('aria-label', states.length ? `${base}, ${states.join(', ')}` : base);
+      cell.setAttribute('aria-selected', view.selected === sq ? 'true' : 'false');
+      cell.tabIndex = sq === tabSquare ? 0 : -1;
       if (view.selected === sq) cell.classList.add('selected');
       if (view.check === sq) cell.classList.add('check');
       if (view.targets?.includes(sq)) {
@@ -121,6 +146,7 @@ export function renderMoveList(rows: readonly MoveRow[]): HTMLElement {
   return root;
 }
 
+/** Rank/file labels are decoration (aria-hidden): each square's aria-label already names it. */
 function coord(cls: string, text: string): HTMLElement {
   const el = document.createElement('span');
   el.className = cls;
@@ -137,6 +163,11 @@ export const BOARD_CSS = `
 .square.light { background: #f0d9b5; }
 .square.dark { background: #b58863; }
 .square { cursor: pointer; }
+.square:hover { filter: brightness(1.08); }
+.square:focus { outline: none; }
+.square:focus-visible { outline: 3px solid #1a5fb4; outline-offset: -3px; z-index: 1; }
+.promotion-choice:hover { background: #f6e3bf; }
+.promotion-choice:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
 .square.selected { background: #f6f669; }
 .square.check { background: radial-gradient(circle, #ff4d4d 30%, #c0392b 100%); }
 .square.target::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 85, 30, 0.5); pointer-events: none; }
