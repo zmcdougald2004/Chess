@@ -27,6 +27,8 @@ on desktop and phone.
       197,281) plus "Kiwipete" and at least two other standard perft
       positions. This is the engine's acceptance test.
   - 💡 **Reviewer suggestion** (from PR #32): Deepen the Kiwipete perft to depth 3 (97,862) if runtime allows; exercises castling harder. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #37): The 60s per-test timeout on the perft tests is far more than needed (about 1s total); lower it. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #37): Add a perft "divide" helper for debugging if a future engine change breaks a count. Status: pending
 - [ ] M1.6 Make/undo move and game history; game end: checkmate,
       stalemate, 50-move rule, threefold repetition, insufficient material.
   - 💡 **Reviewer suggestion** (from PR #28): `legalMoves` copies the board per move; consider make/unmake now that undo is being added. Status: pending
@@ -46,12 +48,15 @@ on desktop and phone.
 - [ ] M2.2 Click-to-move: select a piece, highlight its legal moves, move.
       Show whose turn it is.
 - [ ] M2.3 Promotion picker, check highlight, game-over banner, New game, title on top of screen, chess board fills most of screen.
+  - 💡 **Reviewer suggestion** (from PR #33): Use event delegation on a persistent board element instead of re-attaching a click listener on every render, and move the `renderBoard` doc comment back above the function (it sits above `BoardView`). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #33): Show checkmate/stalemate status and stop accepting moves once the game is over (needs M1.6). Status: pending
 - [ ] M2.4 Move list in SAN, Undo, Flip board.
 
 ## M3: Polish
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
   - 💡 **Reviewer suggestion** (from PR #26): `container-type: size` / `cqmin` need a modern browser; add a font-size fallback. Status: pending
 - [ ] M3.2 Keyboard play and screen-reader labels.
+  - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: pending
   - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: pending
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
 - [ ] M3.4 Last-move highlight, captured pieces, optional move sounds.
