@@ -67,10 +67,10 @@ on desktop and phone.
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
   - 💡 **Reviewer suggestion** (from PR #26): `container-type: size` / `cqmin` need a modern browser; add a font-size fallback. Status: approved
 - [ ] M3.2 Keyboard play and screen-reader labels.
-  - 💡 **Reviewer suggestion** (from PR #48): Let the promotion picker be dismissed with Escape, and improve keyboard focus handling. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #53): Keyboard shortcuts for undo and flip. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #48): Let the promotion picker be dismissed with Escape, and improve keyboard focus handling. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #53): Keyboard shortcuts for undo and flip. Status: declined
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
   - 💡 **Reviewer suggestion** (from PR #44): `toPgn` doesn't wrap movetext at 80 columns, as PGN export convention asks. Status: pending
   - 💡 **Reviewer suggestion** (from PR #44): PGN import: parse headers and movetext, including comments, variations and NAGs (only if the UI loads games). Status: pending
