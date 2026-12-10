@@ -37,6 +37,9 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #41): Rename the test "repetition across a non-capturable double push still counts" (it only asserts the keys are distinct), or play a real repetition after a double push. Status: pending
   - 💡 **Reviewer suggestion** (from PR #41): Add a test that `legalMoves` leaves `state` unchanged, checked via `toFen` before and after. Status: pending
 - [ ] M1.7 Standard Algebraic Notation (SAN) for moves and PGN export.
+  - 💡 **Reviewer suggestion** (from PR #44): `parseSan` calls `toSan` for every legal move, regenerating legal moves each time; build SAN from a single legal-move list if it ever matters. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #44): Add a test for SAN needing both file and rank disambiguation (three queens on a1, a3, c1 moving to c3 gives `Qa1c3`). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #44): Add a SAN round-trip test over deeper positions from a known perft suite. Status: pending
 
 ## Reviewer suggestions without a home
 - 💡 **Reviewer suggestion** (from PR #22): `parseFen` should reject an en passant square on the wrong rank for the side to move, and check castling rights against king/rook placement. Status: pending
@@ -62,6 +65,8 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: pending
   - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: pending
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
+  - 💡 **Reviewer suggestion** (from PR #44): `toPgn` doesn't wrap movetext at 80 columns, as PGN export convention asks. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #44): PGN import: parse headers and movetext, including comments, variations and NAGs (only if the UI loads games). Status: pending
 - [ ] M3.4 Last-move highlight, captured pieces, optional move sounds.
 
 ## M4: Stretch (only after M3, and only if the maintainer says go)
