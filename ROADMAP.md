@@ -57,11 +57,15 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #33): Show checkmate/stalemate status and stop accepting moves once the game is over (needs M1.6). Status: approved
 - [ ] M2.4 Move list in SAN, Undo, Flip board.
   - 💡 **Reviewer suggestion** (from PR #41): Add a move-list or SAN helper for the UI history panel (overlaps M1.7). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #48): `GameController.checkSquare` scans the board for the king in the UI; add a small engine helper such as `kingSquare` to keep that lookup in the engine. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #48): Add a test for `choosePromotion` returning false for an invalid piece or when nothing is pending. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #48): Add a jsdom test for the delegated promotion and new-game handlers in `main.ts`. Status: pending
 
 ## M3: Polish
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
   - 💡 **Reviewer suggestion** (from PR #26): `container-type: size` / `cqmin` need a modern browser; add a font-size fallback. Status: pending
 - [ ] M3.2 Keyboard play and screen-reader labels.
+  - 💡 **Reviewer suggestion** (from PR #48): Let the promotion picker be dismissed with Escape, and improve keyboard focus handling. Status: pending
   - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: pending
   - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: pending
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
