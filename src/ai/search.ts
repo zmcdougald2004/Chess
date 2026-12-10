@@ -183,7 +183,8 @@ export type Difficulty = keyof typeof DIFFICULTY_DEPTH;
 /**
  * Picks a move for the side to move by minimax with alpha-beta pruning to `depth` plies,
  * scoring leaves by material and piece-square tables. With `quiescence` (on by default from
- * depth 2, so Easy stays shortsighted) captures are searched on past the horizon. Returns null when there are no legal moves.
+ * depth 2, so Easy stays shortsighted) captures are searched on past the horizon.
+ * Returns null when there are no legal moves.
  * Moves that tie for best are chosen between at random using `rng` (returns [0, 1)).
  * The input state is not changed. Fifty-move and repetition draws are not considered.
  */
