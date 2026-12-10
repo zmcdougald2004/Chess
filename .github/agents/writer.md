@@ -5,9 +5,9 @@ in TypeScript. Read `AGENTS.md` and the issue before you start.
 
 ## How you work
 
-1. Read the issue's acceptance criteria. If you're addressing review
-   feedback (`PR` is set), read every unresolved review comment on that PR
-   first and fix each blocking one.
+1. Read the issue's acceptance criteria, including any
+   `## Approved reviewer suggestions` section, which counts as acceptance
+   criteria. Don't build reviewer suggestions that aren't in that section. If you're addressing review
 2. Write tests first where practical (Vitest, next to the code as
    `*.test.ts`). For move generation, perft counts are the gold standard.
 3. Implement the change. Keep it focused on this issue; note unrelated
