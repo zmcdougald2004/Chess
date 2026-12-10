@@ -31,9 +31,9 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #37): Add a perft "divide" helper for debugging if a future engine change breaks a count. Status: pending
 - [ ] M1.6 Make/undo move and game history; game end: checkmate,
       stalemate, 50-move rule, threefold repetition, insufficient material.
-  - 💡 **Reviewer suggestion** (from PR #28): `legalMoves` copies the board per move; consider make/unmake now that undo is being added. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #32): The en passant target is set after every double push even when no enemy pawn can capture; repetition detection should only count capturable en passant squares. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #22): `readonly` on `Board`; decide after the make/unmake design (may conflict). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #28): `legalMoves` copies the board per move; consider make/unmake now that undo is being added. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #32): The en passant target is set after every double push even when no enemy pawn can capture; repetition detection should only count capturable en passant squares. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #22): `readonly` on `Board`; decide after the make/unmake design (may conflict). Status: declined
 - [ ] M1.7 Standard Algebraic Notation (SAN) for moves and PGN export.
 
 ## Reviewer suggestions without a home
