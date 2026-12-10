@@ -35,7 +35,7 @@ on desktop and phone.
       or Unicode pieces, no external image assets needed).
 - [ ] M2.2 Click-to-move: select a piece, highlight its legal moves, move.
       Show whose turn it is.
-- [ ] M2.3 Promotion picker, check highlight, game-over banner, New game.
+- [ ] M2.3 Promotion picker, check highlight, game-over banner, New game, title on top of screen, chess board fills most of screen.
 - [ ] M2.4 Move list in SAN, Undo, Flip board.
 
 ## M3: Polish
