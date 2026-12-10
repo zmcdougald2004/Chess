@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { START_FEN, parseFen } from '../engine';
-import { renderBoard } from './board';
+import { renderBoard, renderPromotionPicker } from './board';
 
 const squares = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('.square'));
 const at = (el: HTMLElement, name: string) =>
@@ -54,5 +54,21 @@ describe('renderBoard', () => {
     expect(at(el, 'e4')?.classList.contains('target')).toBe(true);
     expect(at(el, 'e7')?.classList.contains('capture')).toBe(true);
     expect(at(el, 'd4')?.classList.contains('target')).toBe(false);
+  });
+
+  it('marks the king in check', () => {
+    const el = renderBoard(parseFen(START_FEN).board, { check: 4 });
+    expect(at(el, 'e1')?.classList.contains('check')).toBe(true);
+    expect(at(el, 'e8')?.classList.contains('check')).toBe(false);
+  });
+});
+
+describe('renderPromotionPicker', () => {
+  it('renders one labelled button per option', () => {
+    const el = renderPromotionPicker('w', ['q', 'r', 'b', 'n']);
+    const btns = Array.from(el.querySelectorAll<HTMLButtonElement>('button'));
+    expect(btns.map((b) => b.dataset.piece)).toEqual(['q', 'r', 'b', 'n']);
+    expect(btns[0]?.getAttribute('aria-label')).toBe('Promote to queen');
+    expect(btns[0]?.textContent).toBe('♕');
   });
 });
