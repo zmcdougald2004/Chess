@@ -92,4 +92,10 @@ on desktop and phone.
 - [ ] M4.1 Simple computer opponent (minimax + alpha-beta) in a web worker.
   - 💡 **Reviewer suggestion** (from PR #41): `gameStatus` scans all history keys on every call; keep a repetition count map if the search calls it in a hot loop. Status: declined
 - [ ] M4.2 Play-vs-computer difficulty levels.
+  - 💡 **Reviewer suggestion** (from PR #68): On worker error `requestComputerMove` resolves null, nothing re-renders and `inputLocked` stays true, so the board looks frozen; show a message or unlock input on failure. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #68): `findBestMove` is deterministic and ignores the fifty-move rule and repetition; add a random tie-break (fits difficulty levels). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #68): Add a comment in `src/ai/worker.ts` that Node has no `self`, to clarify the guard. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #68): Quiescence search and piece-square tables (stronger levels). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #68): Show a "Computer is thinking…" indicator. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #68): Persist the chosen opponent mode. Status: pending
 - [ ] M4.3 Read back through issue #31 "Reviewer follow-ups  backlog" and start working on implimenting them
