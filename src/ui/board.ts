@@ -1,5 +1,5 @@
 import { fileOf, rankOf, squareFromCoords, squareToName } from '../engine';
-import type { Board, Color, Piece, PieceType, Square } from '../engine';
+import type { Board, Color, Piece, PieceType, PromotionPiece, Square } from '../engine';
 
 const GLYPHS: Record<Color, Record<PieceType, string>> = {
   w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
@@ -22,12 +22,14 @@ export function pieceLabel(piece: Piece): string {
   return `${COLOR_NAMES[piece.color]} ${PIECE_NAMES[piece.type]}`;
 }
 
-/** Builds the board element. Rows run rank 8 to rank 1 (white at the bottom). */
 export interface BoardView {
   selected?: Square | null;
   targets?: readonly Square[];
+  /** Square of a king in check. */
+  check?: Square | null;
 }
 
+/** Builds the board element. Rows run rank 8 to rank 1 (white at the bottom). */
 export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
   const root = document.createElement('div');
   root.className = 'board';
@@ -51,6 +53,7 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
         piece ? `${pieceLabel(piece)} on ${name}` : `empty square ${name}`,
       );
       if (view.selected === sq) cell.classList.add('selected');
+      if (view.check === sq) cell.classList.add('check');
       if (view.targets?.includes(sq)) {
         cell.classList.add('target');
         if (piece) cell.classList.add('capture');
@@ -71,6 +74,34 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
   return root;
 }
 
+const PROMOTION_NAMES: Record<PromotionPiece, string> = {
+  q: 'queen',
+  r: 'rook',
+  b: 'bishop',
+  n: 'knight',
+};
+
+/** Builds the promotion picker: one button per piece, carrying `data-piece`. */
+export function renderPromotionPicker(
+  color: Color,
+  options: readonly PromotionPiece[],
+): HTMLElement {
+  const root = document.createElement('div');
+  root.className = 'promotion';
+  root.setAttribute('role', 'group');
+  root.setAttribute('aria-label', 'Choose promotion piece');
+  for (const type of options) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `promotion-choice piece ${color}`;
+    btn.dataset.piece = type;
+    btn.setAttribute('aria-label', `Promote to ${PROMOTION_NAMES[type]}`);
+    btn.textContent = GLYPHS[color][type];
+    root.appendChild(btn);
+  }
+  return root;
+}
+
 function coord(cls: string, text: string): HTMLElement {
   const el = document.createElement('span');
   el.className = cls;
@@ -80,16 +111,22 @@ function coord(cls: string, text: string): HTMLElement {
 }
 
 export const BOARD_CSS = `
-.board { width: min(96vw, 560px); aspect-ratio: 1; margin: 0 auto; display: grid; grid-template-rows: repeat(8, 1fr); border: 2px solid #333; }
+.app-title { text-align: center; font: 700 1.6rem sans-serif; margin: 0.5rem 0 0; }
+.board { width: min(96vw, calc(100vh - 12rem), 900px); aspect-ratio: 1; margin: 0 auto; display: grid; grid-template-rows: repeat(8, 1fr); border: 2px solid #333; }
 .board-row { display: grid; grid-template-columns: repeat(8, 1fr); }
 .square { position: relative; display: flex; align-items: center; justify-content: center; container-type: size; }
 .square.light { background: #f0d9b5; }
 .square.dark { background: #b58863; }
 .square { cursor: pointer; }
 .square.selected { background: #f6f669; }
+.square.check { background: radial-gradient(circle, #ff4d4d 30%, #c0392b 100%); }
 .square.target::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 85, 30, 0.5); pointer-events: none; }
 .square.target.capture::after { width: 90%; height: 90%; background: none; border: 4px solid rgba(20, 85, 30, 0.5); box-sizing: border-box; }
 .turn { text-align: center; font: 600 1.1rem sans-serif; margin: 0.75rem 0; }
+.game-over { text-align: center; font: 700 1.2rem sans-serif; margin: 0.5rem auto; padding: 0.5rem 1rem; width: fit-content; background: #333; color: #fff; border-radius: 6px; }
+.promotion { display: flex; justify-content: center; gap: 0.5rem; margin: 0.5rem 0; }
+.promotion-choice { font-size: 2.5rem; width: 4rem; height: 4rem; cursor: pointer; background: #f0d9b5; border: 2px solid #333; border-radius: 6px; }
+.new-game { display: block; margin: 0.75rem auto; font: 600 1rem sans-serif; padding: 0.5rem 1.25rem; cursor: pointer; }
 .piece { font-size: 70cqmin; line-height: 1; user-select: none; }
 .piece.w { color: #fff; text-shadow: 0 0 2px #000, 0 0 1px #000; }
 .piece.b { color: #111; }

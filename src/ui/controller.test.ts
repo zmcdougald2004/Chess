@@ -61,12 +61,61 @@ describe('GameController', () => {
     expect(c.selected).toBe(sq('e1'));
   });
 
-  it('auto-queens a promotion and lists the target once', () => {
+  it('asks for a promotion piece and plays the chosen one', () => {
     const c = new GameController(parseFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1'));
     c.click(sq('e7'));
     expect(c.targets).toEqual([sq('e8')]);
     c.click(sq('e8'));
-    expect(c.state.board[sq('e8')]).toEqual({ color: 'w', type: 'q' });
+    expect(c.promotion?.options).toEqual(['q', 'r', 'b', 'n']);
+    expect(c.state.board[sq('e7')]).toEqual({ color: 'w', type: 'p' });
+    expect(c.choosePromotion('n')).toBe(true);
+    expect(c.state.board[sq('e8')]).toEqual({ color: 'w', type: 'n' });
+    expect(c.promotion).toBeNull();
+    expect(c.state.turn).toBe('b');
+  });
+
+  it('cancels the promotion picker on another click', () => {
+    const c = new GameController(parseFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1'));
+    c.click(sq('e7'));
+    c.click(sq('e8'));
+    expect(c.click(sq('a1'))).toBe(true);
+    expect(c.promotion).toBeNull();
+    expect(c.state.board[sq('e7')]).toEqual({ color: 'w', type: 'p' });
+  });
+
+  it('highlights the king in check', () => {
+    const c = new GameController(parseFen('4k3/8/8/8/8/8/8/K3R3 b - - 0 1'));
+    expect(c.checkSquare).toBe(sq('e8'));
+    expect(c.turnText).toBe('Black to move (check)');
+    expect(fresh().checkSquare).toBeNull();
+  });
+
+  it('ends on checkmate and accepts no more moves', () => {
+    const c = new GameController(parseFen('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1'));
+    expect(c.isOver).toBe(true);
+    expect(c.turnText).toBe('Checkmate. White wins');
+    expect(c.click(sq('h8'))).toBe(false);
+    expect(c.selected).toBeNull();
+  });
+
+  it('reports stalemate', () => {
+    const c = new GameController(parseFen('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'));
+    expect(c.turnText).toBe('Draw by stalemate');
+    expect(c.isOver).toBe(true);
+  });
+
+  it('resets to a fresh game, more than once', () => {
+    const c = fresh();
+    c.click(sq('e2'));
+    c.click(sq('e4'));
+    c.reset();
+    expect(c.state.turn).toBe('w');
+    expect(c.state.board[sq('e2')]).toEqual({ color: 'w', type: 'p' });
+    expect(c.selected).toBeNull();
+    c.click(sq('e2'));
+    c.click(sq('e4'));
+    c.reset();
+    expect(c.state.board[sq('e4')]).toBeNull();
   });
 
   it('plays castling from the king click', () => {
