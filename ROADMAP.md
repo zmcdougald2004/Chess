@@ -56,10 +56,10 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #33): Use event delegation on a persistent board element instead of re-attaching a click listener on every render, and move the `renderBoard` doc comment back above the function (it sits above `BoardView`). Status: approved
   - 💡 **Reviewer suggestion** (from PR #33): Show checkmate/stalemate status and stop accepting moves once the game is over (needs M1.6). Status: approved
 - [ ] M2.4 Move list in SAN, Undo, Flip board.
-  - 💡 **Reviewer suggestion** (from PR #41): Add a move-list or SAN helper for the UI history panel (overlaps M1.7). Status: pending
-  - 💡 **Reviewer suggestion** (from PR #48): `GameController.checkSquare` scans the board for the king in the UI; add a small engine helper such as `kingSquare` to keep that lookup in the engine. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #48): Add a test for `choosePromotion` returning false for an invalid piece or when nothing is pending. Status: pending
-  - 💡 **Reviewer suggestion** (from PR #48): Add a jsdom test for the delegated promotion and new-game handlers in `main.ts`. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #41): Add a move-list or SAN helper for the UI history panel (overlaps M1.7). Status: declined
+  - 💡 **Reviewer suggestion** (from PR #48): `GameController.checkSquare` scans the board for the king in the UI; add a small engine helper such as `kingSquare` to keep that lookup in the engine. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #48): Add a test for `choosePromotion` returning false for an invalid piece or when nothing is pending. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #48): Add a jsdom test for the delegated promotion and new-game handlers in `main.ts`. Status: approved
 
 ## M3: Polish
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
