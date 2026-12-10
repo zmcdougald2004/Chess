@@ -34,6 +34,8 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #28): `legalMoves` copies the board per move; consider make/unmake now that undo is being added. Status: approved
   - 💡 **Reviewer suggestion** (from PR #32): The en passant target is set after every double push even when no enemy pawn can capture; repetition detection should only count capturable en passant squares. Status: approved
   - 💡 **Reviewer suggestion** (from PR #22): `readonly` on `Board`; decide after the make/unmake design (may conflict). Status: declined
+  - 💡 **Reviewer suggestion** (from PR #41): Rename the test "repetition across a non-capturable double push still counts" (it only asserts the keys are distinct), or play a real repetition after a double push. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #41): Add a test that `legalMoves` leaves `state` unchanged, checked via `toFen` before and after. Status: pending
 - [ ] M1.7 Standard Algebraic Notation (SAN) for moves and PGN export.
 
 ## Reviewer suggestions without a home
@@ -51,6 +53,7 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #33): Use event delegation on a persistent board element instead of re-attaching a click listener on every render, and move the `renderBoard` doc comment back above the function (it sits above `BoardView`). Status: pending
   - 💡 **Reviewer suggestion** (from PR #33): Show checkmate/stalemate status and stop accepting moves once the game is over (needs M1.6). Status: pending
 - [ ] M2.4 Move list in SAN, Undo, Flip board.
+  - 💡 **Reviewer suggestion** (from PR #41): Add a move-list or SAN helper for the UI history panel (overlaps M1.7). Status: pending
 
 ## M3: Polish
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
@@ -63,4 +66,5 @@ on desktop and phone.
 
 ## M4: Stretch (only after M3, and only if the maintainer says go)
 - [ ] M4.1 Simple computer opponent (minimax + alpha-beta) in a web worker.
+  - 💡 **Reviewer suggestion** (from PR #41): `gameStatus` scans all history keys on every call; keep a repetition count map if the search calls it in a hot loop. Status: pending
 - [ ] M4.2 Play-vs-computer difficulty levels.
