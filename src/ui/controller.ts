@@ -71,6 +71,9 @@ export class GameController {
   private readonly played: PlayedMove[] = [];
   private isFlipped = false;
 
+  /** While true, clicks and drags are ignored (used when the computer is to move). */
+  inputLocked = false;
+
   /** The game keeps its own copy of `initial`, so `reset()` can start over from it. */
   constructor(initial: GameState) {
     this.initial = structuredClone(initial);
@@ -238,6 +241,18 @@ export class GameController {
     this.played.push({ from: move.from, to: move.to, captured });
   }
 
+  /** Plays a move chosen by someone other than the person clicking (the computer). False if illegal. */
+  playMove(m: StoredMove): boolean {
+    const legal = legalMoves(this.game.state).some(
+      (l) => l.from === m.from && l.to === m.to && l.promotion === m.promotion,
+    );
+    if (!legal) return false;
+    this.play(m);
+    this.selectedSquare = null;
+    this.pendingPromotion = null;
+    return true;
+  }
+
   /** Plays the pending promotion with the chosen piece. Returns true if a move was made. */
   choosePromotion(piece: PromotionPiece): boolean {
     const p = this.pendingPromotion;
@@ -264,6 +279,7 @@ export class GameController {
 
   /** Handles a click on a square. Returns true if anything changed. */
   click(sq: Square): boolean {
+    if (this.inputLocked) return false;
     if (this.pendingPromotion) return this.cancelPromotion();
     if (this.isOver) return false;
     const from = this.selectedSquare;

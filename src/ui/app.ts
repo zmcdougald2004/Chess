@@ -1,3 +1,5 @@
+import { ComputerPlayer } from '../ai/client';
+import type { WorkerLike } from '../ai/client';
 import { START_FEN, nameToSquare, parseFen, squareToName } from '../engine';
 import type { PromotionPiece, Square } from '../engine';
 import {
@@ -20,6 +22,8 @@ export const SAVE_KEY = 'chess.game.v1';
 export interface AppOptions {
   readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   readonly clipboard?: Pick<Clipboard, 'writeText'> | null;
+  /** Creates the search worker; without it the computer opponent option is not offered. */
+  readonly createWorker?: () => WorkerLike;
 }
 
 function parseSaved(raw: string | null): StoredMove[] | null {
@@ -94,11 +98,25 @@ export function mountApp(
   controls.className = 'controls';
   const soundToggle = button('sound-toggle', 'Sound: off');
   soundToggle.setAttribute('aria-pressed', 'false');
+  const opponent = document.createElement('select');
+  opponent.className = 'opponent';
+  opponent.setAttribute('aria-label', 'Opponent');
+  for (const [value, label] of [
+    ['none', 'Two players'],
+    ['b', 'Computer plays Black'],
+    ['w', 'Computer plays White'],
+  ] as const) {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = label;
+    opponent.append(o);
+  }
   const copyPgn = button('copy-pgn', 'Copy PGN');
   const copyStatus = document.createElement('span');
   copyStatus.className = 'copy-status';
   copyStatus.setAttribute('role', 'status');
   controls.append(undo, flip, soundToggle, copyPgn, copyStatus, newGame);
+  if (options.createWorker) controls.prepend(opponent);
   const capturedTop = document.createElement('div');
   const capturedBottom = document.createElement('div');
   const moveHost = document.createElement('div');
@@ -128,6 +146,37 @@ export function mountApp(
       ? null
       : boardHost.querySelector<HTMLElement>(`[data-square="${squareToName(sq)}"]`);
 
+  // Computer opponent: which colour it plays (null = two players).
+  let computerColor: 'w' | 'b' | null = null;
+  const computer = options.createWorker ? new ComputerPlayer(options.createWorker) : null;
+  let thinking = false;
+  let requestId = 0;
+  const isComputerTurn = (): boolean =>
+    computerColor !== null && !controller.isOver && controller.state.turn === computerColor;
+
+  const requestComputerMove = (): void => {
+    if (!computer || thinking || !isComputerTurn() || controller.promotion) return;
+    thinking = true;
+    const plies = controller.plies;
+    const request = ++requestId;
+    void computer.chooseMove(controller.state).then((move) => {
+      if (request !== requestId) return; // cancelled or superseded
+      thinking = false;
+      // Ignore stale answers: the game changed (undo, new game, mode switch) meanwhile.
+      if (!move || controller.plies !== plies || !isComputerTurn()) return;
+      if (controller.playMove(move)) {
+        if (soundOn) sound.play(controller.lastMoveWasCapture);
+        render();
+      }
+    });
+  };
+
+  const stopComputer = (): void => {
+    requestId++;
+    computer?.cancel();
+    thinking = false;
+  };
+
   const render = (focusTarget: 'board' | 'promotion' | 'keep' = 'keep'): void => {
     const hadBoardFocus = boardHost.contains(document.activeElement);
     turn.className = controller.isOver ? 'game-over' : 'turn';
@@ -156,6 +205,8 @@ export function mountApp(
     undo.disabled = rows.length === 0;
     save();
     shownPlies = controller.plies;
+    controller.inputLocked = isComputerTurn();
+    requestComputerMove();
     if (focusTarget === 'promotion') {
       promotionHost.querySelector<HTMLElement>('button')?.focus();
     } else if (focusTarget === 'board' || hadBoardFocus) {
@@ -224,13 +275,24 @@ export function mountApp(
     // Dismiss without moving and hand focus back to the board.
     if (controller.cancelPromotion()) render('board');
   });
+  opponent.addEventListener('change', () => {
+    stopComputer();
+    computerColor = opponent.value === 'w' || opponent.value === 'b' ? opponent.value : null;
+    render();
+  });
   newGame.addEventListener('click', () => {
+    stopComputer();
     controller.reset();
     cursor = null;
     render();
   });
   undo.addEventListener('click', () => {
-    if (controller.undo()) render();
+    stopComputer();
+    // Against the computer, undo also takes back the computer's reply.
+    if (controller.undo() && computerColor !== null && controller.state.turn === computerColor) {
+      controller.undo();
+    }
+    render();
   });
   soundToggle.addEventListener('click', () => {
     soundOn = !soundOn;

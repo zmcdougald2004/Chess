@@ -41,7 +41,7 @@ export function attachDrag(
 
   host.addEventListener('pointerdown', (event) => {
     if (drag || event.button > 0) return;
-    if (controller.promotion || controller.isOver) return;
+    if (controller.promotion || controller.isOver || controller.inputLocked) return;
     const target = event.target as Element;
     if (!target.closest('.piece')) return;
     const name = target.closest<HTMLElement>('[data-square]')?.dataset.square;

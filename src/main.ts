@@ -1,3 +1,4 @@
+import { createSearchWorker } from './ai/client';
 import { BOARD_CSS, mountApp } from './ui';
 
 const style = document.createElement('style');
@@ -12,5 +13,5 @@ if (app) {
   } catch {
     // Access can throw when storage is blocked.
   }
-  mountApp(app, undefined, undefined, { storage });
+  mountApp(app, undefined, undefined, { storage, createWorker: createSearchWorker });
 }
