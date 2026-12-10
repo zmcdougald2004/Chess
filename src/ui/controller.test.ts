@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { START_FEN, nameToSquare, parseFen } from '../engine';
+import { GameController } from './controller';
+
+const sq = nameToSquare;
+const fresh = () => new GameController(parseFen(START_FEN));
+
+describe('GameController', () => {
+  it('selects an own piece and exposes its legal targets', () => {
+    const c = fresh();
+    expect(c.click(sq('e2'))).toBe(true);
+    expect(c.selected).toBe(sq('e2'));
+    expect([...c.targets].sort()).toEqual([sq('e3'), sq('e4')].sort());
+  });
+
+  it('ignores clicks on empty squares and opponent pieces with nothing selected', () => {
+    const c = fresh();
+    expect(c.click(sq('e4'))).toBe(false);
+    expect(c.click(sq('e7'))).toBe(false);
+    expect(c.selected).toBeNull();
+  });
+
+  it('moves when a target is clicked and passes the turn', () => {
+    const c = fresh();
+    c.click(sq('e2'));
+    c.click(sq('e4'));
+    expect(c.selected).toBeNull();
+    expect(c.state.board[sq('e4')]).toEqual({ color: 'w', type: 'p' });
+    expect(c.state.turn).toBe('b');
+    expect(c.turnText).toBe('Black to move');
+  });
+
+  it('deselects on the same piece or on a non-target square', () => {
+    const c = fresh();
+    c.click(sq('e2'));
+    c.click(sq('e2'));
+    expect(c.selected).toBeNull();
+    c.click(sq('e2'));
+    c.click(sq('a5'));
+    expect(c.selected).toBeNull();
+    expect(c.state.turn).toBe('w');
+  });
+
+  it('switches selection to another own piece', () => {
+    const c = fresh();
+    c.click(sq('e2'));
+    c.click(sq('g1'));
+    expect(c.selected).toBe(sq('g1'));
+    expect([...c.targets].sort()).toEqual([sq('f3'), sq('h3')].sort());
+  });
+
+  it('reports the side to move', () => {
+    expect(fresh().turnText).toBe('White to move');
+  });
+
+  it('does not select a pinned piece with no legal moves', () => {
+    const c = new GameController(parseFen('k3r3/8/8/8/8/8/4N3/4K3 w - - 0 1'));
+    expect(c.click(sq('e2'))).toBe(false);
+    expect(c.selected).toBeNull();
+    expect(c.click(sq('e1'))).toBe(true);
+    expect(c.selected).toBe(sq('e1'));
+  });
+
+  it('auto-queens a promotion and lists the target once', () => {
+    const c = new GameController(parseFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1'));
+    c.click(sq('e7'));
+    expect(c.targets).toEqual([sq('e8')]);
+    c.click(sq('e8'));
+    expect(c.state.board[sq('e8')]).toEqual({ color: 'w', type: 'q' });
+  });
+
+  it('plays castling from the king click', () => {
+    const c = new GameController(parseFen('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1'));
+    c.click(sq('e1'));
+    c.click(sq('g1'));
+    expect(c.state.board[sq('f1')]).toEqual({ color: 'w', type: 'r' });
+  });
+});
