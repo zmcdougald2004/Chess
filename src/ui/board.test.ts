@@ -46,4 +46,13 @@ describe('renderBoard', () => {
     expect(label(el, 'h1')).toBe('white rook on h1');
     expect(label(el, 'e2')).toBe('empty square e2');
   });
+
+  it('marks the selected square and targets', () => {
+    const el = renderBoard(parseFen(START_FEN).board, { selected: 12, targets: [20, 28, 52] });
+    expect(at(el, 'e2')?.classList.contains('selected')).toBe(true);
+    expect(at(el, 'e3')?.classList.contains('target')).toBe(true);
+    expect(at(el, 'e4')?.classList.contains('target')).toBe(true);
+    expect(at(el, 'e7')?.classList.contains('capture')).toBe(true);
+    expect(at(el, 'd4')?.classList.contains('target')).toBe(false);
+  });
 });
