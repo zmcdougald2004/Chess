@@ -26,7 +26,7 @@ on desktop and phone.
 - [ ] M1.5 Perft test suite: start position to depth 4 (20 / 400 / 8,902 /
       197,281) plus "Kiwipete" and at least two other standard perft
       positions. This is the engine's acceptance test.
-  - 💡 **Reviewer suggestion** (from PR #32): Deepen the Kiwipete perft to depth 3 (97,862) if runtime allows; exercises castling harder. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #32): Deepen the Kiwipete perft to depth 3 (97,862) if runtime allows; exercises castling harder. Status: approved
 - [ ] M1.6 Make/undo move and game history; game end: checkmate,
       stalemate, 50-move rule, threefold repetition, insufficient material.
   - 💡 **Reviewer suggestion** (from PR #28): `legalMoves` copies the board per move; consider make/unmake now that undo is being added. Status: pending
