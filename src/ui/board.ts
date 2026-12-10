@@ -1,4 +1,5 @@
 import { fileOf, rankOf, squareFromCoords, squareToName } from '../engine';
+import type { MoveRow } from './controller';
 import type { Board, Color, Piece, PieceType, PromotionPiece, Square } from '../engine';
 
 const GLYPHS: Record<Color, Record<PieceType, string>> = {
@@ -27,6 +28,8 @@ export interface BoardView {
   targets?: readonly Square[];
   /** Square of a king in check. */
   check?: Square | null;
+  /** Show the board from Black's side. */
+  flipped?: boolean;
 }
 
 /** Builds the board element. Rows run rank 8 to rank 1 (white at the bottom). */
@@ -36,11 +39,14 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
   root.setAttribute('role', 'grid');
   root.setAttribute('aria-label', 'Chess board');
 
-  for (let rank = 7; rank >= 0; rank--) {
+  const flipped = view.flipped === true;
+  for (let r = 0; r < 8; r++) {
+    const rank = flipped ? r : 7 - r;
     const row = document.createElement('div');
     row.className = 'board-row';
     row.setAttribute('role', 'row');
-    for (let file = 0; file < 8; file++) {
+    for (let f = 0; f < 8; f++) {
+      const file = flipped ? 7 - f : f;
       const sq = squareFromCoords(file, rank);
       const name = squareToName(sq);
       const piece = board[sq] ?? null;
@@ -65,8 +71,8 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
         span.textContent = GLYPHS[piece.color][piece.type];
         cell.appendChild(span);
       }
-      if (file === 0) cell.appendChild(coord('rank-label', String(rank + 1)));
-      if (rank === 0) cell.appendChild(coord('file-label', FILES.charAt(file)));
+      if (f === 0) cell.appendChild(coord('rank-label', String(rank + 1)));
+      if (r === 7) cell.appendChild(coord('file-label', FILES.charAt(file)));
       row.appendChild(cell);
     }
     root.appendChild(row);
@@ -102,6 +108,19 @@ export function renderPromotionPicker(
   return root;
 }
 
+/** Builds the move list panel: an ordered list of numbered SAN pairs. */
+export function renderMoveList(rows: readonly MoveRow[]): HTMLElement {
+  const root = document.createElement('ol');
+  root.className = 'move-list';
+  root.setAttribute('aria-label', 'Moves');
+  for (const row of rows) {
+    const li = document.createElement('li');
+    li.textContent = `${row.number}. ${row.white ?? '...'}${row.black ? ` ${row.black}` : ''}`;
+    root.appendChild(li);
+  }
+  return root;
+}
+
 function coord(cls: string, text: string): HTMLElement {
   const el = document.createElement('span');
   el.className = cls;
@@ -126,7 +145,10 @@ export const BOARD_CSS = `
 .game-over { text-align: center; font: 700 1.2rem sans-serif; margin: 0.5rem auto; padding: 0.5rem 1rem; width: fit-content; background: #333; color: #fff; border-radius: 6px; }
 .promotion { display: flex; justify-content: center; gap: 0.5rem; margin: 0.5rem 0; }
 .promotion-choice { font-size: 2.5rem; width: 4rem; height: 4rem; cursor: pointer; background: #f0d9b5; border: 2px solid #333; border-radius: 6px; }
-.new-game { display: block; margin: 0.75rem auto; font: 600 1rem sans-serif; padding: 0.5rem 1.25rem; cursor: pointer; }
+.move-list { list-style: none; margin: 0.5rem auto; padding: 0.5rem 1rem; width: min(96vw, 900px); max-height: 8rem; overflow-y: auto; font: 500 0.95rem monospace; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+.move-list li { display: inline-block; margin-right: 1rem; }
+.controls { display: flex; justify-content: center; gap: 0.75rem; }
+.new-game, .undo, .flip { display: block; margin: 0.75rem auto; font: 600 1rem sans-serif; padding: 0.5rem 1.25rem; cursor: pointer; }
 .piece { font-size: 70cqmin; line-height: 1; user-select: none; }
 .piece.w { color: #fff; text-shadow: 0 0 2px #000, 0 0 1px #000; }
 .piece.b { color: #111; }

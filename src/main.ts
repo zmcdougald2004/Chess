@@ -1,6 +1,6 @@
 import { START_FEN, nameToSquare, parseFen } from './engine';
 import type { PromotionPiece } from './engine';
-import { BOARD_CSS, GameController, renderBoard, renderPromotionPicker } from './ui';
+import { BOARD_CSS, GameController, renderBoard, renderMoveList, renderPromotionPicker } from './ui';
 
 const style = document.createElement('style');
 style.textContent = BOARD_CSS;
@@ -25,7 +25,23 @@ if (app) {
   newGame.className = 'new-game';
   newGame.textContent = 'New game';
 
-  app.replaceChildren(title, turn, promotionHost, boardHost, newGame);
+  const undo = document.createElement('button');
+  undo.type = 'button';
+  undo.className = 'undo';
+  undo.textContent = 'Undo';
+
+  const flip = document.createElement('button');
+  flip.type = 'button';
+  flip.className = 'flip';
+  flip.textContent = 'Flip board';
+
+  const controls = document.createElement('div');
+  controls.className = 'controls';
+  controls.append(undo, flip, newGame);
+
+  const moveHost = document.createElement('div');
+
+  app.replaceChildren(title, turn, promotionHost, boardHost, controls, moveHost);
 
   const render = (): void => {
     turn.className = controller.isOver ? 'game-over' : 'turn';
@@ -39,8 +55,12 @@ if (app) {
         selected: controller.selected,
         targets: controller.targets,
         check: controller.checkSquare,
+        flipped: controller.flipped,
       }),
     );
+    const rows = controller.moveList;
+    moveHost.replaceChildren(renderMoveList(rows));
+    undo.disabled = rows.length === 0;
   };
 
   // Listeners live on persistent elements, so render() never re-attaches them.
@@ -56,6 +76,14 @@ if (app) {
   });
   newGame.addEventListener('click', () => {
     controller.reset();
+    render();
+  });
+
+  undo.addEventListener('click', () => {
+    if (controller.undo()) render();
+  });
+  flip.addEventListener('click', () => {
+    controller.flip();
     render();
   });
 
