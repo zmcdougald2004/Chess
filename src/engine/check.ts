@@ -2,6 +2,7 @@ import type { Board, Color, GameState, PieceType, Square } from './types';
 import { fileOf, rankOf, squareFromCoords } from './square';
 import type { Move } from './moves';
 import { generateMoves } from './moves';
+import { applyMove } from './apply';
 
 type Direction = readonly [file: number, rank: number];
 
@@ -87,13 +88,43 @@ export function isInCheck(state: GameState, color: Color): boolean {
   return isSquareAttacked(state.board, king, color === 'w' ? 'b' : 'w');
 }
 
-/** Fully legal moves for the side to move (no castling, en passant or promotion yet). */
+interface CastleSide {
+  right: boolean;
+  rookFile: number;
+  /** Files that must be empty. */
+  empty: number[];
+  /** Files the king crosses or lands on; must not be attacked. */
+  path: number[];
+  kingTo: number;
+}
+
+function castlingMoves(state: GameState): Move[] {
+  const { board, turn, castling } = state;
+  const rank = turn === 'w' ? 0 : 7;
+  const enemy = turn === 'w' ? 'b' : 'w';
+  const kingSq = squareFromCoords(4, rank);
+  const king = board[kingSq];
+  if (!king || king.type !== 'k' || king.color !== turn) return [];
+  if (isSquareAttacked(board, kingSq, enemy)) return [];
+  const sides: CastleSide[] = [
+    { right: turn === 'w' ? castling.wK : castling.bK, rookFile: 7, empty: [5, 6], path: [5, 6], kingTo: 6 },
+    { right: turn === 'w' ? castling.wQ : castling.bQ, rookFile: 0, empty: [1, 2, 3], path: [3, 2], kingTo: 2 },
+  ];
+  const moves: Move[] = [];
+  for (const side of sides) {
+    if (!side.right) continue;
+    const rook = board[squareFromCoords(side.rookFile, rank)];
+    if (!rook || rook.type !== 'r' || rook.color !== turn) continue;
+    if (side.empty.some((f) => board[squareFromCoords(f, rank)] !== null)) continue;
+    if (side.path.some((f) => isSquareAttacked(board, squareFromCoords(f, rank), enemy))) continue;
+    moves.push({ from: kingSq, to: squareFromCoords(side.kingTo, rank) });
+  }
+  return moves;
+}
+
+/** Fully legal moves for the side to move, including castling, en passant and promotion. */
 export function legalMoves(state: GameState): Move[] {
   const { turn } = state;
-  return generateMoves(state).filter((m) => {
-    const board = state.board.slice();
-    board[m.to] = board[m.from] ?? null;
-    board[m.from] = null;
-    return !isInCheck({ ...state, board }, turn);
-  });
+  const legal = generateMoves(state).filter((m) => !isInCheck(applyMove(state, m), turn));
+  return [...legal, ...castlingMoves(state)];
 }

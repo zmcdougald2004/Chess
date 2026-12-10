@@ -1,9 +1,14 @@
 import type { Board, Color, GameState, PieceType, Square } from './types';
 import { fileOf, rankOf, squareFromCoords } from './square';
 
+export type PromotionPiece = 'q' | 'r' | 'b' | 'n';
+export const PROMOTION_PIECES: readonly PromotionPiece[] = ['q', 'r', 'b', 'n'];
+
 export interface Move {
   readonly from: Square;
   readonly to: Square;
+  /** Set only for pawn moves reaching the last rank. */
+  readonly promotion?: PromotionPiece;
 }
 
 type Direction = readonly [file: number, rank: number];
@@ -43,16 +48,31 @@ function inBounds(file: number, rank: number): boolean {
   return file >= 0 && file < 8 && rank >= 0 && rank < 8;
 }
 
-function pawnMoves(board: Board, from: Square, color: Color, out: Move[]): void {
+function pushPawnMove(from: Square, to: Square, lastRank: number, out: Move[]): void {
+  if (rankOf(to) === lastRank) {
+    for (const promotion of PROMOTION_PIECES) out.push({ from, to, promotion });
+  } else {
+    out.push({ from, to });
+  }
+}
+
+function pawnMoves(
+  board: Board,
+  from: Square,
+  color: Color,
+  enPassant: Square | null,
+  out: Move[],
+): void {
   const dir = color === 'w' ? 1 : -1;
   const startRank = color === 'w' ? 1 : 6;
+  const lastRank = color === 'w' ? 7 : 0;
   const file = fileOf(from);
   const rank = rankOf(from);
   if (!inBounds(file, rank + dir)) return;
 
   const one = squareFromCoords(file, rank + dir);
   if (board[one] === null) {
-    out.push({ from, to: one });
+    pushPawnMove(from, one, lastRank, out);
     if (rank === startRank) {
       const two = squareFromCoords(file, rank + 2 * dir);
       if (board[two] === null) out.push({ from, to: two });
@@ -62,13 +82,14 @@ function pawnMoves(board: Board, from: Square, color: Color, out: Move[]): void 
     if (!inBounds(file + df, rank + dir)) continue;
     const to = squareFromCoords(file + df, rank + dir);
     const target = board[to];
-    if (target && target.color !== color) out.push({ from, to });
+    if (target && target.color !== color) pushPawnMove(from, to, lastRank, out);
+    else if (!target && to === enPassant) out.push({ from, to });
   }
 }
 
 /**
- * Pseudo-legal moves for the side to move. Ignores check, castling,
- * en passant and promotion.
+ * Pseudo-legal moves for the side to move, including promotions (one move
+ * per piece) and en passant. Ignores check and castling (see `legalMoves`).
  */
 export function generateMoves(state: GameState): Move[] {
   const { board, turn } = state;
@@ -77,7 +98,7 @@ export function generateMoves(state: GameState): Move[] {
     const piece = board[from];
     if (!piece || piece.color !== turn) continue;
     if (piece.type === 'p') {
-      pawnMoves(board, from, turn, moves);
+      pawnMoves(board, from, turn, state.enPassant, moves);
       continue;
     }
     const file = fileOf(from);
