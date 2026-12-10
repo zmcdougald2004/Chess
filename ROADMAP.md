@@ -26,9 +26,19 @@ on desktop and phone.
 - [ ] M1.5 Perft test suite: start position to depth 4 (20 / 400 / 8,902 /
       197,281) plus "Kiwipete" and at least two other standard perft
       positions. This is the engine's acceptance test.
+  - 💡 **Reviewer suggestion** (from PR #32): Deepen the Kiwipete perft to depth 3 (97,862) if runtime allows; exercises castling harder. Status: pending
 - [ ] M1.6 Make/undo move and game history; game end: checkmate,
       stalemate, 50-move rule, threefold repetition, insufficient material.
+  - 💡 **Reviewer suggestion** (from PR #28): `legalMoves` copies the board per move; consider make/unmake now that undo is being added. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #32): The en passant target is set after every double push even when no enemy pawn can capture; repetition detection should only count capturable en passant squares. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #22): `readonly` on `Board`; decide after the make/unmake design (may conflict). Status: pending
 - [ ] M1.7 Standard Algebraic Notation (SAN) for moves and PGN export.
+
+## Reviewer suggestions without a home
+- 💡 **Reviewer suggestion** (from PR #22): `parseFen` should reject an en passant square on the wrong rank for the side to move, and check castling rights against king/rook placement. Status: pending
+- 💡 **Reviewer suggestion** (from PR #22): FEN legality checks (pawns on back rank, opponent king in check); only needed if the UI accepts pasted FEN. Status: pending
+- 💡 **Reviewer suggestion** (from PR #25): In the "side to move" test, compare piece colour instead of `m.from <= h2`. Status: pending
+- 💡 **Reviewer suggestion** (from PR #28): Split king assertions out of the "pawns attack diagonally forward only" test. Status: pending
 
 ## M2: Playable in the browser (`src/ui/`)
 - [ ] M2.1 Render the board and pieces from engine state (accessible SVG
@@ -40,7 +50,9 @@ on desktop and phone.
 
 ## M3: Polish
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
+  - 💡 **Reviewer suggestion** (from PR #26): `container-type: size` / `cqmin` need a modern browser; add a font-size fallback. Status: pending
 - [ ] M3.2 Keyboard play and screen-reader labels.
+  - 💡 **Reviewer suggestion** (from PR #26): Revisit `aria-hidden` rank/file labels now that squares are interactive. Status: pending
 - [ ] M3.3 Save the game in localStorage; copy the PGN to the clipboard.
 - [ ] M3.4 Last-move highlight, captured pieces, optional move sounds.
 
