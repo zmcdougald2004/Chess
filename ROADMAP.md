@@ -66,6 +66,9 @@ on desktop and phone.
 ## M3: Polish
 - [ ] M3.1 Drag-and-drop and touch support; responsive layout for phones.
   - 💡 **Reviewer suggestion** (from PR #26): `container-type: size` / `cqmin` need a modern browser; add a font-size fallback. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #57): Check touch dragging on a real device; jsdom can't cover scroll and gesture interactions. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #57): The 78px cap in the font-size fallback differs slightly from the `cqmin` path on very large boards (harmless). Status: pending
+  - 💡 **Reviewer suggestion** (from PR #57): In `drag.ts`, the `setTimeout` that clears `swallowClick` could leave the flag set if no click ever fires (resets after one tick, harmless). Status: pending
 - [ ] M3.2 Keyboard play and screen-reader labels.
   - 💡 **Reviewer suggestion** (from PR #48): Let the promotion picker be dismissed with Escape, and improve keyboard focus handling. Status: approved
   - 💡 **Reviewer suggestion** (from PR #33): Add hover and focus styles and keyboard activation of squares. Status: approved
