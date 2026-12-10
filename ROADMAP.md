@@ -27,6 +27,8 @@ on desktop and phone.
       197,281) plus "Kiwipete" and at least two other standard perft
       positions. This is the engine's acceptance test.
   - 💡 **Reviewer suggestion** (from PR #32): Deepen the Kiwipete perft to depth 3 (97,862) if runtime allows; exercises castling harder. Status: approved
+  - 💡 **Reviewer suggestion** (from PR #37): The 60s per-test timeout on the perft tests is far more than needed (about 1s total); lower it. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #37): Add a perft "divide" helper for debugging if a future engine change breaks a count. Status: pending
 - [ ] M1.6 Make/undo move and game history; game end: checkmate,
       stalemate, 50-move rule, threefold repetition, insufficient material.
   - 💡 **Reviewer suggestion** (from PR #28): `legalMoves` copies the board per move; consider make/unmake now that undo is being added. Status: pending
