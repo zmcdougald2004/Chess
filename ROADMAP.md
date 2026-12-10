@@ -98,5 +98,8 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #68): Quiescence search and piece-square tables (stronger levels). Status: approved (separate issue, see M4.2b)
   - 💡 **Reviewer suggestion** (from PR #68): Show a "Computer is thinking…" indicator. Status: approved
   - 💡 **Reviewer suggestion** (from PR #68): Persist the chosen opponent mode. Status: declined
+  - 💡 **Reviewer suggestion** (from PR #72): Merge the new comment in `src/ai/worker.ts` with the older two-line comment above it; they partly repeat each other. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #72): Hard (depth 4, no quiescence) could be slow in some positions; do a quick timing check once M4.2b lands. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #72): When the computer fails, offer a "Retry" instead of only switching to two players. Status: pending
 - [ ] M4.2b Stronger computer play: quiescence search and piece-square tables (separate issue, after M4.2).
 - [ ] M4.3 Read back through issue #31 "Reviewer follow-ups  backlog" and start working on implimenting them
