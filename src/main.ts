@@ -1,6 +1,13 @@
 import { START_FEN, nameToSquare, parseFen } from './engine';
 import type { PromotionPiece } from './engine';
-import { BOARD_CSS, GameController, renderBoard, renderMoveList, renderPromotionPicker } from './ui';
+import {
+  BOARD_CSS,
+  GameController,
+  attachDrag,
+  renderBoard,
+  renderMoveList,
+  renderPromotionPicker,
+} from './ui';
 
 const style = document.createElement('style');
 style.textContent = BOARD_CSS;
@@ -69,6 +76,7 @@ if (app) {
     if (!cell?.dataset.square) return;
     if (controller.click(nameToSquare(cell.dataset.square))) render();
   });
+  attachDrag(boardHost, controller, render);
   promotionHost.addEventListener('click', (event) => {
     const btn = (event.target as Element).closest<HTMLElement>('[data-piece]');
     if (!btn?.dataset.piece) return;

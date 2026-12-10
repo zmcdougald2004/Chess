@@ -44,6 +44,29 @@ describe('main.ts wiring', () => {
     expect(document.querySelector('.move-list li')).toBeNull();
   });
 
+  it('moves a piece by dragging', async () => {
+    await import('./main');
+    const at = (name: string): HTMLElement => {
+      const el = document.querySelector<HTMLElement>(`[data-square="${name}"]`);
+      if (!el) throw new Error(name);
+      return el;
+    };
+    document.elementFromPoint = () => at('e4');
+    const fire = (target: Element, type: string, x: number): void => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: x });
+      Object.defineProperty(e, 'pointerId', { value: 1 });
+      target.dispatchEvent(e);
+    };
+    const board = document.querySelector('.board');
+    const piece = at('e2').querySelector('.piece');
+    if (!board || !piece) throw new Error('no board');
+    fire(piece, 'pointerdown', 0);
+    fire(board, 'pointermove', 40);
+    fire(document.querySelector('.board') as Element, 'pointerup', 40);
+    expect(turnText()).toBe('Black to move');
+    expect(document.querySelector('.move-list')?.textContent).toBe('1. e4');
+  });
+
   it('handles the delegated promotion picker', async () => {
     await import('./main');
     const line: [string, string][] = [
