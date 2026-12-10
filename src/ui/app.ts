@@ -1,12 +1,21 @@
 import { START_FEN, nameToSquare, parseFen, squareToName } from '../engine';
 import type { PromotionPiece, Square } from '../engine';
-import { moveFocus, renderBoard, renderMoveList, renderPromotionPicker } from './board';
+import {
+  moveFocus,
+  renderBoard,
+  renderCaptured,
+  renderMoveList,
+  renderPromotionPicker,
+} from './board';
 import { GameController } from './controller';
+import { createBeeper } from './sound';
+import type { MoveSound } from './sound';
 
 /** Builds the game UI inside `app` and wires mouse and keyboard input. */
 export function mountApp(
   app: HTMLElement,
   controller: GameController = new GameController(parseFen(START_FEN)),
+  sound: MoveSound = createBeeper(),
 ): void {
   const button = (cls: string, text: string): HTMLButtonElement => {
     const b = document.createElement('button');
@@ -30,10 +39,26 @@ export function mountApp(
   const flip = button('flip', 'Flip board');
   const controls = document.createElement('div');
   controls.className = 'controls';
-  controls.append(undo, flip, newGame);
+  const soundToggle = button('sound-toggle', 'Sound: off');
+  soundToggle.setAttribute('aria-pressed', 'false');
+  controls.append(undo, flip, soundToggle, newGame);
+  const capturedTop = document.createElement('div');
+  const capturedBottom = document.createElement('div');
   const moveHost = document.createElement('div');
 
-  app.replaceChildren(title, turn, promotionHost, boardHost, controls, moveHost);
+  app.replaceChildren(
+    title,
+    turn,
+    promotionHost,
+    capturedTop,
+    boardHost,
+    capturedBottom,
+    controls,
+    moveHost,
+  );
+
+  // Sounds are off until the player turns them on.
+  let soundOn = false;
 
   // The square the keyboard cursor is on; survives re-renders.
   let cursor: Square | null = null;
@@ -57,9 +82,15 @@ export function mountApp(
         targets: controller.targets,
         check: controller.checkSquare,
         flipped: controller.flipped,
+        lastMove: controller.lastMove,
         focus: cursor,
       }),
     );
+    // The side shown at the bottom keeps its captures at the bottom.
+    const bottom = controller.flipped ? 'b' : 'w';
+    const top = bottom === 'w' ? 'b' : 'w';
+    capturedTop.replaceChildren(renderCaptured(top, controller.capturedBy(top)));
+    capturedBottom.replaceChildren(renderCaptured(bottom, controller.capturedBy(bottom)));
     const rows = controller.moveList;
     moveHost.replaceChildren(renderMoveList(rows));
     undo.disabled = rows.length === 0;
@@ -78,7 +109,11 @@ export function mountApp(
   const activate = (sq: Square): void => {
     cursor = sq;
     const hadPromotion = controller.promotion !== null;
+    const before = controller.plies;
     if (!controller.click(sq)) return;
+    if (soundOn && controller.plies > before) {
+      sound.play(controller.lastMoveWasCapture);
+    }
     render(controller.promotion && !hadPromotion ? 'promotion' : 'board');
   };
 
@@ -112,7 +147,10 @@ export function mountApp(
   promotionHost.addEventListener('click', (event) => {
     const btn = (event.target as Element).closest<HTMLElement>('[data-piece]');
     if (!btn?.dataset.piece) return;
-    if (controller.choosePromotion(btn.dataset.piece as PromotionPiece)) render('board');
+    if (controller.choosePromotion(btn.dataset.piece as PromotionPiece)) {
+      if (soundOn) sound.play(controller.lastMoveWasCapture);
+      render('board');
+    }
   });
   promotionHost.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
@@ -127,6 +165,11 @@ export function mountApp(
   });
   undo.addEventListener('click', () => {
     if (controller.undo()) render();
+  });
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
   });
   flip.addEventListener('click', () => {
     controller.flip();

@@ -28,6 +28,8 @@ export interface BoardView {
   targets?: readonly Square[];
   /** Square of a king in check. */
   check?: Square | null;
+  /** From and to squares of the last move. */
+  lastMove?: { from: Square; to: Square } | null;
   /** Show the board from Black's side. */
   flipped?: boolean;
   /** Square in the tab order (roving tabindex). Defaults to the selection, else the first square. */
@@ -85,6 +87,7 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
       cell.tabIndex = sq === tabSquare ? 0 : -1;
       if (view.selected === sq) cell.classList.add('selected');
       if (view.check === sq) cell.classList.add('check');
+      if (view.lastMove?.from === sq || view.lastMove?.to === sq) cell.classList.add('last-move');
       if (view.targets?.includes(sq)) {
         cell.classList.add('target');
         if (piece) cell.classList.add('capture');
@@ -101,6 +104,27 @@ export function renderBoard(board: Board, view: BoardView = {}): HTMLElement {
       row.appendChild(cell);
     }
     root.appendChild(row);
+  }
+  return root;
+}
+
+/** Builds one side's captured-pieces strip: the opponent pieces `color` has taken. */
+export function renderCaptured(color: Color, pieces: readonly Piece[]): HTMLElement {
+  const root = document.createElement('div');
+  root.className = `captured captured-${color}`;
+  root.setAttribute('role', 'group');
+  const who = COLOR_NAMES[color];
+  root.setAttribute(
+    'aria-label',
+    pieces.length === 0 ? `Pieces captured by ${who}: none` : `Pieces captured by ${who}`,
+  );
+  for (const p of pieces) {
+    const span = document.createElement('span');
+    span.className = `piece ${p.color}`;
+    span.setAttribute('role', 'img');
+    span.setAttribute('aria-label', pieceLabel(p));
+    span.textContent = GLYPHS[p.color][p.type];
+    root.appendChild(span);
   }
   return root;
 }
@@ -169,9 +193,12 @@ export const BOARD_CSS = `
 .promotion-choice:hover { background: #f6e3bf; }
 .promotion-choice:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
 .square.selected { background: #f6f669; }
+.square.last-move { box-shadow: inset 0 0 0 100cqmin rgba(255, 213, 0, 0.35); }
 .square.check { background: radial-gradient(circle, #ff4d4d 30%, #c0392b 100%); }
 .square.target::after { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 85, 30, 0.5); pointer-events: none; }
 .square.target.capture::after { width: 90%; height: 90%; background: none; border: 4px solid rgba(20, 85, 30, 0.5); box-sizing: border-box; }
+.captured { display: flex; flex-wrap: wrap; justify-content: center; min-height: 1.6rem; margin: 0.25rem auto; width: min(96vw, 900px); }
+.captured .piece { font-size: 1.4rem; }
 .turn { text-align: center; font: 600 1.1rem sans-serif; margin: 0.75rem 0; }
 .game-over { text-align: center; font: 700 1.2rem sans-serif; margin: 0.5rem auto; padding: 0.5rem 1rem; width: fit-content; background: #333; color: #fff; border-radius: 6px; }
 .promotion { display: flex; justify-content: center; gap: 0.5rem; margin: 0.5rem 0; }
@@ -179,7 +206,7 @@ export const BOARD_CSS = `
 .move-list { list-style: none; margin: 0.5rem auto; padding: 0.5rem 1rem; width: min(96vw, 900px); max-height: 8rem; overflow-y: auto; font: 500 0.95rem monospace; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
 .move-list li { display: inline-block; margin-right: 1rem; }
 .controls { display: flex; justify-content: center; gap: 0.75rem; }
-.new-game, .undo, .flip { display: block; margin: 0.75rem auto; font: 600 1rem sans-serif; padding: 0.5rem 1.25rem; cursor: pointer; }
+.new-game, .undo, .flip, .sound-toggle { display: block; margin: 0.75rem auto; font: 600 1rem sans-serif; padding: 0.5rem 1.25rem; cursor: pointer; }
 .piece { font-size: 70cqmin; line-height: 1; user-select: none; }
 .piece.w { color: #fff; text-shadow: 0 0 2px #000, 0 0 1px #000; }
 .piece.b { color: #111; }
