@@ -17,6 +17,7 @@ describe('main.ts wiring', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="app"></div>';
     document.head.innerHTML = '';
+    localStorage.clear();
     vi.resetModules();
   });
 

@@ -151,4 +151,16 @@ describe('toPgn', () => {
     expect(toPgn(game)).toContain('[Result "1/2-1/2"]');
     expect(toPgn(game, { Result: '*' })).toContain('[Result "*"]');
   });
+
+  it('wraps movetext at 80 columns without splitting tokens', () => {
+    const game = createGame(parseFen(START_FEN));
+    play(game, 'g1f3 g8f6 f3g1 f6g8 '.repeat(6).trim());
+    const movetext = toPgn(game).split('\n\n')[1] ?? '';
+    const lines = movetext.trimEnd().split('\n');
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(80);
+    const joined = lines.join(' ');
+    expect(joined.startsWith('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3')).toBe(true);
+    expect(joined.endsWith(' 1/2-1/2')).toBe(true);
+  });
 });

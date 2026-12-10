@@ -8,15 +8,67 @@ import {
   renderPromotionPicker,
 } from './board';
 import { GameController } from './controller';
+import type { StoredMove } from './controller';
 import { createBeeper } from './sound';
 import type { MoveSound } from './sound';
+
+/** localStorage key holding the saved game. */
+export const SAVE_KEY = 'chess.game.v1';
+
+/** Where the game is saved and how PGN is copied; both optional so tests can inject mocks. */
+export interface AppOptions {
+  readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  readonly clipboard?: Pick<Clipboard, 'writeText'> | null;
+}
+
+function parseSaved(raw: string | null): StoredMove[] | null {
+  if (raw === null) return null;
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return null;
+    const moves: StoredMove[] = [];
+    for (const item of data as unknown[]) {
+      if (typeof item !== 'object' || item === null) return null;
+      const { from, to, promotion } = item as Record<string, unknown>;
+      if (typeof from !== 'number' || typeof to !== 'number') return null;
+      if (promotion === undefined) moves.push({ from, to });
+      else if (promotion === 'q' || promotion === 'r' || promotion === 'b' || promotion === 'n') {
+        moves.push({ from, to, promotion });
+      } else return null;
+    }
+    return moves;
+  } catch {
+    return null;
+  }
+}
 
 /** Builds the game UI inside `app` and wires mouse and keyboard input. */
 export function mountApp(
   app: HTMLElement,
   controller: GameController = new GameController(parseFen(START_FEN)),
   sound: MoveSound = createBeeper(),
+  options: AppOptions = {},
 ): void {
+  const storage = options.storage ?? null;
+  const save = (): void => {
+    try {
+      if (controller.plies === 0) storage?.removeItem(SAVE_KEY);
+      else storage?.setItem(SAVE_KEY, JSON.stringify(controller.moves));
+    } catch {
+      // Storage may be full or blocked; the game still works without saving.
+    }
+  };
+  if (storage && controller.plies === 0) {
+    let saved: StoredMove[] | null = null;
+    try {
+      saved = parseSaved(storage.getItem(SAVE_KEY));
+    } catch {
+      saved = null;
+    }
+    // A missing, corrupt or illegal save leaves a fresh game.
+    if (saved !== null) controller.replay(saved);
+  }
+
   const button = (cls: string, text: string): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -41,7 +93,11 @@ export function mountApp(
   controls.className = 'controls';
   const soundToggle = button('sound-toggle', 'Sound: off');
   soundToggle.setAttribute('aria-pressed', 'false');
-  controls.append(undo, flip, soundToggle, newGame);
+  const copyPgn = button('copy-pgn', 'Copy PGN');
+  const copyStatus = document.createElement('span');
+  copyStatus.className = 'copy-status';
+  copyStatus.setAttribute('role', 'status');
+  controls.append(undo, flip, soundToggle, copyPgn, copyStatus, newGame);
   const capturedTop = document.createElement('div');
   const capturedBottom = document.createElement('div');
   const moveHost = document.createElement('div');
@@ -94,6 +150,7 @@ export function mountApp(
     const rows = controller.moveList;
     moveHost.replaceChildren(renderMoveList(rows));
     undo.disabled = rows.length === 0;
+    save();
     if (focusTarget === 'promotion') {
       promotionHost.querySelector<HTMLElement>('button')?.focus();
     } else if (focusTarget === 'board' || hadBoardFocus) {
@@ -170,6 +227,26 @@ export function mountApp(
     soundOn = !soundOn;
     soundToggle.textContent = soundOn ? 'Sound: on' : 'Sound: off';
     soundToggle.setAttribute('aria-pressed', String(soundOn));
+  });
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  copyPgn.addEventListener('click', () => {
+    const clip =
+      options.clipboard ?? (typeof navigator === 'undefined' ? null : navigator.clipboard);
+    const show = (text: string): void => {
+      copyStatus.textContent = text;
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        copyStatus.textContent = '';
+      }, 2000);
+    };
+    if (!clip) {
+      show('Copy not available');
+      return;
+    }
+    clip.writeText(controller.pgn).then(
+      () => show('PGN copied'),
+      () => show('Copy failed'),
+    );
   });
   flip.addEventListener('click', () => {
     controller.flip();

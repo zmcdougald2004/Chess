@@ -5,6 +5,7 @@ import {
   kingSquare,
   legalMoves,
   playMove,
+  toPgn,
   toSan,
   undoMove,
 } from '../engine';
@@ -31,6 +32,13 @@ export interface PendingPromotion {
   readonly from: Square;
   readonly to: Square;
   readonly options: readonly PromotionPiece[];
+}
+
+/** A move in a form that can be stored as JSON. */
+export interface StoredMove {
+  readonly from: Square;
+  readonly to: Square;
+  readonly promotion?: PromotionPiece;
 }
 
 /** One numbered row of the move list. */
@@ -158,6 +166,39 @@ export class GameController {
     if (s.kind === 'draw') return DRAW_TEXT[s.reason];
     const side = this.game.state.turn === 'w' ? 'White' : 'Black';
     return s.check ? `${side} to move (check)` : `${side} to move`;
+  }
+
+  /** The moves played so far, for saving. */
+  get moves(): StoredMove[] {
+    return this.game.history.map(({ move }) =>
+      move.promotion
+        ? { from: move.from, to: move.to, promotion: move.promotion }
+        : { from: move.from, to: move.to },
+    );
+  }
+
+  /** The game as PGN. */
+  get pgn(): string {
+    return toPgn(this.game);
+  }
+
+  /**
+   * Replaces the game with `moves` played from the initial position.
+   * If any move is illegal the game is reset and false is returned.
+   */
+  replay(moves: readonly StoredMove[]): boolean {
+    this.reset();
+    for (const m of moves) {
+      const legal = legalMoves(this.game.state).some(
+        (l) => l.from === m.from && l.to === m.to && l.promotion === m.promotion,
+      );
+      if (!legal) {
+        this.reset();
+        return false;
+      }
+      this.play(m);
+    }
+    return true;
   }
 
   /** Starts a new game from the initial position. */
