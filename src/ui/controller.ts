@@ -22,9 +22,10 @@ export class GameController {
   get targets(): Square[] {
     const from = this.selectedSquare;
     if (from === null) return [];
-    return legalMoves(this.current)
+    const tos = legalMoves(this.current)
       .filter((m) => m.from === from)
       .map((m) => m.to);
+    return [...new Set(tos)];
   }
 
   get turnText(): string {
@@ -35,7 +36,11 @@ export class GameController {
   click(sq: Square): boolean {
     const from = this.selectedSquare;
     if (from !== null && this.targets.includes(sq)) {
-      this.current = applyMove(this.current, { from, to: sq });
+      const candidates = legalMoves(this.current).filter((m) => m.from === from && m.to === sq);
+      // Promotions yield several moves; auto-queen until the picker exists (M2.3).
+      const move = candidates.find((m) => m.promotion === 'q') ?? candidates[0];
+      if (!move) return false;
+      this.current = applyMove(this.current, move);
       this.selectedSquare = null;
       return true;
     }

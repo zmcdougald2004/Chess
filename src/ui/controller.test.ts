@@ -60,4 +60,19 @@ describe('GameController', () => {
     expect(c.click(sq('e1'))).toBe(true);
     expect(c.selected).toBe(sq('e1'));
   });
+
+  it('auto-queens a promotion and lists the target once', () => {
+    const c = new GameController(parseFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1'));
+    c.click(sq('e7'));
+    expect(c.targets).toEqual([sq('e8')]);
+    c.click(sq('e8'));
+    expect(c.state.board[sq('e8')]).toEqual({ color: 'w', type: 'q' });
+  });
+
+  it('plays castling from the king click', () => {
+    const c = new GameController(parseFen('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1'));
+    c.click(sq('e1'));
+    c.click(sq('g1'));
+    expect(c.state.board[sq('f1')]).toEqual({ color: 'w', type: 'r' });
+  });
 });
