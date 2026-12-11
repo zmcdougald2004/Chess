@@ -102,6 +102,8 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #72): Merge the new comment in `src/ai/worker.ts` with the older two-line comment above it; they partly repeat each other. Status: pending
   - 💡 **Reviewer suggestion** (from PR #72): Hard (depth 4, no quiescence) could be slow in some positions; do a quick timing check once M4.2b lands. Status: pending
   - 💡 **Reviewer suggestion** (from PR #72): When the computer fails, offer a "Retry" instead of only switching to two players. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #81): "New game" keeps the computer opponent and restarts; decide whether it should behave like End game. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #81): Add a test for `opponent.focus()` in the End game handler. Status: pending
 - [ ] M4.2b Stronger computer play: quiescence search and piece-square tables (separate issue, after M4.2).
   - 💡 **Reviewer suggestion** (from PR #74): Measure Hard-level think time with quiescence on; add a node or time cap, or time-based iterative deepening, if slow on weak devices. Status: pending
   - 💡 **Reviewer suggestion** (from PR #74): Search ignores fifty-move and repetition draws. Status: pending
