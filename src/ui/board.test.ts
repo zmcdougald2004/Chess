@@ -9,6 +9,16 @@ const at = (el: HTMLElement, name: string) =>
 const label = (el: HTMLElement, name: string) => at(el, name)?.getAttribute('aria-label');
 
 describe('renderBoard', () => {
+  it('hides rank/file labels from assistive tech because every square names itself', () => {
+    const board = renderBoard(parseFen(START_FEN).board);
+    const labels = board.querySelectorAll('.rank-label, .file-label');
+    expect(labels.length).toBe(16);
+    for (const l of labels) expect(l.getAttribute('aria-hidden')).toBe('true');
+    for (const sq of squares(board)) {
+      expect(sq.getAttribute('aria-label')).toContain(sq.dataset.square ?? 'missing');
+    }
+  });
+
   it('renders the start position', () => {
     const el = renderBoard(parseFen(START_FEN).board);
     expect(squares(el)).toHaveLength(64);

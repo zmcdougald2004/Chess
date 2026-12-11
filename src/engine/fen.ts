@@ -59,6 +59,23 @@ function parseCastling(text: string): CastlingRights {
   };
 }
 
+function validateCastling(board: Board, rights: CastlingRights): void {
+  const checks: [boolean, Color, string, string, string][] = [
+    [rights.wK, 'w', 'e1', 'h1', 'K'],
+    [rights.wQ, 'w', 'e1', 'a1', 'Q'],
+    [rights.bK, 'b', 'e8', 'h8', 'k'],
+    [rights.bQ, 'b', 'e8', 'a8', 'q'],
+  ];
+  for (const [has, color, kingSq, rookSq, letter] of checks) {
+    if (!has) continue;
+    const king = board[nameToSquare(kingSq)];
+    const rook = board[nameToSquare(rookSq)];
+    if (king?.type !== 'k' || king.color !== color || rook?.type !== 'r' || rook.color !== color) {
+      throw new Error(`Invalid FEN: castling right "${letter}" does not match king/rook placement`);
+    }
+  }
+}
+
 export function parseFen(fen: string): GameState {
   const fields = fen.trim().split(/\s+/);
   if (fields.length !== 6) throw new Error(`Invalid FEN: expected 6 fields, got ${fields.length}`);
@@ -75,10 +92,17 @@ export function parseFen(fen: string): GameState {
     throw new Error(`Invalid FEN: side to move must be "w" or "b", got "${side}"`);
   }
   const castling = parseCastling(castlingText);
+  validateCastling(board, castling);
   let enPassant: Square | null = null;
   if (epText !== '-') {
     if (!/^[a-h][36]$/.test(epText)) {
       throw new Error(`Invalid FEN: bad en passant square "${epText}"`);
+    }
+    const expectedRank = side === 'w' ? '6' : '3';
+    if (epText[1] !== expectedRank) {
+      throw new Error(
+        `Invalid FEN: en passant square "${epText}" must be on rank ${expectedRank} when ${side === 'w' ? 'white' : 'black'} is to move`,
+      );
     }
     enPassant = nameToSquare(epText);
   }
