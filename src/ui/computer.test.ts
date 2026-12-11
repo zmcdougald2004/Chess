@@ -115,3 +115,47 @@ describe('playing against the computer', () => {
     expect(document.querySelector('.turn')?.textContent).toBe('White to move');
   });
 });
+
+describe('ending a game against the computer', () => {
+  beforeEach(() => {
+    workers = [];
+    mount();
+  });
+  const endBtn = () => document.querySelector<HTMLButtonElement>('button.end-game');
+  const select = () => document.querySelector<HTMLSelectElement>('select.opponent');
+
+  it('shows the dropdown, not End game, before a game starts', () => {
+    expect(select()?.hidden).toBe(false);
+    expect(endBtn()?.hidden).toBe(true);
+  });
+
+  it('replaces the dropdown with End game once a game has started', () => {
+    choose('w');
+    expect(select()?.hidden).toBe(true);
+    expect(endBtn()?.hidden).toBe(false);
+  });
+
+  it('End game resets the board and brings the dropdown back', async () => {
+    choose('w');
+    reply(lastWorker(), 'e2', 'e4');
+    await flush();
+    expect(sq('e4')?.getAttribute('aria-label')).toBe('white pawn on e4');
+    endBtn()?.click();
+    expect(sq('e4')?.getAttribute('aria-label')).toBe('empty square e4');
+    expect(sq('e2')?.getAttribute('aria-label')).toBe('white pawn on e2');
+    expect(select()?.hidden).toBe(false);
+    expect(select()?.value).toBe('none');
+    expect(endBtn()?.hidden).toBe(true);
+  });
+
+  it('a stale computer move does not land after ending', async () => {
+    choose('w');
+    const w = lastWorker();
+    endBtn()?.click();
+    expect(w.terminated).toBe(true);
+    reply(w, 'e2', 'e4');
+    await flush();
+    expect(sq('e4')?.getAttribute('aria-label')).toBe('empty square e4');
+    expect(workers).toHaveLength(1);
+  });
+});

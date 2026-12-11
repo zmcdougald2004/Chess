@@ -113,6 +113,8 @@ export function mountApp(
     o.textContent = label;
     opponent.append(o);
   }
+  const endGame = button('end-game', 'End game');
+  endGame.hidden = true;
   const difficulty = document.createElement('select');
   difficulty.className = 'difficulty';
   difficulty.setAttribute('aria-label', 'Difficulty');
@@ -135,7 +137,7 @@ export function mountApp(
   copyStatus.className = 'copy-status';
   copyStatus.setAttribute('role', 'status');
   controls.append(undo, flip, soundToggle, copyPgn, copyStatus, newGame);
-  if (options.createWorker) controls.prepend(opponent, difficulty, computerStatus);
+  if (options.createWorker) controls.prepend(opponent, endGame, difficulty, computerStatus);
   const capturedTop = document.createElement('div');
   const capturedBottom = document.createElement('div');
   const moveHost = document.createElement('div');
@@ -242,6 +244,9 @@ export function mountApp(
     const rows = controller.moveList;
     moveHost.replaceChildren(renderMoveList(rows));
     undo.disabled = rows.length === 0;
+    // Once a game against the computer is on, the opponent can't change until it ends.
+    opponent.hidden = computerColor !== null;
+    endGame.hidden = computerColor === null;
     save();
     shownPlies = controller.plies;
     controller.inputLocked = isComputerTurn();
@@ -323,6 +328,15 @@ export function mountApp(
     stopComputer();
     computerColor = opponent.value === 'w' || opponent.value === 'b' ? opponent.value : null;
     render();
+  });
+  endGame.addEventListener('click', () => {
+    stopComputer();
+    computerColor = null;
+    opponent.value = 'none';
+    controller.reset();
+    cursor = null;
+    render();
+    opponent.focus();
   });
   newGame.addEventListener('click', () => {
     stopComputer();
