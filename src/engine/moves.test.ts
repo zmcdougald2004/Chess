@@ -20,8 +20,9 @@ describe('generateMoves', () => {
   });
 
   it('only generates moves for the side to move', () => {
-    const moves = generateMoves(parseFen(START_FEN));
-    expect(moves.every((m) => m.from <= nameToSquare('h2'))).toBe(true);
+    const state = parseFen(START_FEN);
+    const moves = generateMoves(state);
+    expect(moves.every((m) => state.board[m.from]?.color === 'w')).toBe(true);
   });
 
   describe('pawn', () => {
