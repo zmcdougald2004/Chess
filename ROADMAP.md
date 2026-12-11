@@ -102,4 +102,8 @@ on desktop and phone.
   - 💡 **Reviewer suggestion** (from PR #72): Hard (depth 4, no quiescence) could be slow in some positions; do a quick timing check once M4.2b lands. Status: pending
   - 💡 **Reviewer suggestion** (from PR #72): When the computer fails, offer a "Retry" instead of only switching to two players. Status: pending
 - [ ] M4.2b Stronger computer play: quiescence search and piece-square tables (separate issue, after M4.2).
+  - 💡 **Reviewer suggestion** (from PR #74): Measure Hard-level think time with quiescence on; add a node or time cap, or time-based iterative deepening, if slow on weak devices. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #74): Search ignores fifty-move and repetition draws. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #74): Add a test that the quiet-promotion omission in `quiesce` doesn't change root behaviour. Status: pending
+  - 💡 **Reviewer suggestion** (from PR #74): Comment the flat 100 delta for en passant, and note that Easy (depth 1) deliberately has no quiescence. Status: pending
 - [ ] M4.3 Read back through issue #31 "Reviewer follow-ups  backlog" and start working on implimenting them
