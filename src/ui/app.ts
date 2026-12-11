@@ -1,5 +1,7 @@
 import { ComputerPlayer } from '../ai/client';
 import type { WorkerLike } from '../ai/client';
+import { DIFFICULTY_DEPTH } from '../ai/search';
+import type { Difficulty } from '../ai/search';
 import { START_FEN, nameToSquare, parseFen, squareToName } from '../engine';
 import type { PromotionPiece, Square } from '../engine';
 import {
@@ -111,12 +113,29 @@ export function mountApp(
     o.textContent = label;
     opponent.append(o);
   }
+  const difficulty = document.createElement('select');
+  difficulty.className = 'difficulty';
+  difficulty.setAttribute('aria-label', 'Difficulty');
+  for (const [value, label] of [
+    ['easy', 'Easy'],
+    ['medium', 'Medium'],
+    ['hard', 'Hard'],
+  ] as const) {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = label;
+    difficulty.append(o);
+  }
+  difficulty.value = 'medium';
+  const computerStatus = document.createElement('span');
+  computerStatus.className = 'computer-status';
+  computerStatus.setAttribute('role', 'status');
   const copyPgn = button('copy-pgn', 'Copy PGN');
   const copyStatus = document.createElement('span');
   copyStatus.className = 'copy-status';
   copyStatus.setAttribute('role', 'status');
   controls.append(undo, flip, soundToggle, copyPgn, copyStatus, newGame);
-  if (options.createWorker) controls.prepend(opponent);
+  if (options.createWorker) controls.prepend(opponent, difficulty, computerStatus);
   const capturedTop = document.createElement('div');
   const capturedBottom = document.createElement('div');
   const moveHost = document.createElement('div');
@@ -151,17 +170,35 @@ export function mountApp(
   const computer = options.createWorker ? new ComputerPlayer(options.createWorker) : null;
   let thinking = false;
   let requestId = 0;
+  let computerNotice = '';
+  const showComputerStatus = (): void => {
+    computerStatus.textContent = thinking ? 'Computer is thinking…' : computerNotice;
+  };
+  const level = (): Difficulty =>
+    difficulty.value === 'easy' || difficulty.value === 'hard' ? difficulty.value : 'medium';
   const isComputerTurn = (): boolean =>
     computerColor !== null && !controller.isOver && controller.state.turn === computerColor;
 
   const requestComputerMove = (): void => {
     if (!computer || thinking || !isComputerTurn() || controller.promotion) return;
     thinking = true;
+    computerNotice = '';
+    showComputerStatus();
     const plies = controller.plies;
     const request = ++requestId;
-    void computer.chooseMove(controller.state).then((move) => {
+    void computer.chooseMove(controller.state, DIFFICULTY_DEPTH[level()]).then((move) => {
       if (request !== requestId) return; // cancelled or superseded
       thinking = false;
+      if (!move && isComputerTurn()) {
+        // The worker failed: hand both sides back to the humans rather than freezing the board.
+        computerColor = null;
+        opponent.value = 'none';
+        computerNotice = 'The computer failed to move; switched to two players.';
+        showComputerStatus();
+        render();
+        return;
+      }
+      showComputerStatus();
       // Ignore stale answers: the game changed (undo, new game, mode switch) meanwhile.
       if (!move || controller.plies !== plies || !isComputerTurn()) return;
       if (controller.playMove(move)) {
@@ -175,6 +212,8 @@ export function mountApp(
     requestId++;
     computer?.cancel();
     thinking = false;
+    computerNotice = '';
+    showComputerStatus();
   };
 
   const render = (focusTarget: 'board' | 'promotion' | 'keep' = 'keep'): void => {
@@ -274,6 +313,11 @@ export function mountApp(
     event.preventDefault();
     // Dismiss without moving and hand focus back to the board.
     if (controller.cancelPromotion()) render('board');
+  });
+  difficulty.addEventListener('change', () => {
+    // Restart any search in progress at the new level.
+    stopComputer();
+    render();
   });
   opponent.addEventListener('change', () => {
     stopComputer();

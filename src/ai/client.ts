@@ -22,13 +22,13 @@ export class ComputerPlayer {
     private readonly depth = DEFAULT_DEPTH,
   ) {}
 
-  chooseMove(state: GameState): Promise<Move | null> {
+  chooseMove(state: GameState, depth: number = this.depth): Promise<Move | null> {
     this.cancel();
     const worker = (this.worker ??= this.start());
     const id = ++this.nextId;
     return new Promise((resolve) => {
       this.pending = { id, resolve };
-      worker.postMessage({ id, state: structuredClone(state), depth: this.depth });
+      worker.postMessage({ id, state: structuredClone(state), depth });
     });
   }
 
@@ -54,6 +54,9 @@ export class ComputerPlayer {
     w.onerror = () => {
       const p = this.pending;
       this.pending = null;
+      // A crashed worker is not reused; the next request starts a fresh one.
+      this.worker = null;
+      w.terminate();
       p?.resolve(null);
     };
     return w;
