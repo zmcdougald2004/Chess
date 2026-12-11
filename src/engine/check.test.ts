@@ -38,10 +38,14 @@ describe('isSquareAttacked / isInCheck', () => {
     const b = parseFen('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1').board;
     expect(isSquareAttacked(b, nameToSquare('d3'), 'w')).toBe(true);
     expect(isSquareAttacked(b, nameToSquare('e3'), 'w')).toBe(false);
-    expect(isSquareAttacked(b, nameToSquare('d1'), 'w')).toBe(true); // king, not the pawn
-    expect(isSquareAttacked(b, nameToSquare('d2'), 'w')).toBe(true); // king
-    expect(isSquareAttacked(b, nameToSquare('f1'), 'w')).toBe(true); // king
     expect(isSquareAttacked(b, nameToSquare('c3'), 'w')).toBe(false);
+  });
+
+  it('kings attack all adjacent squares', () => {
+    const b = parseFen('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1').board;
+    expect(isSquareAttacked(b, nameToSquare('d1'), 'w')).toBe(true);
+    expect(isSquareAttacked(b, nameToSquare('d2'), 'w')).toBe(true);
+    expect(isSquareAttacked(b, nameToSquare('f1'), 'w')).toBe(true);
   });
 });
 
