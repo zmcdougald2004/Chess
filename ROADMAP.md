@@ -46,6 +46,7 @@ on desktop and phone.
 - 💡 **Reviewer suggestion** (from PR #22): FEN legality checks (pawns on back rank, opponent king in check); only needed if the UI accepts pasted FEN. Status: pending
 - 💡 **Reviewer suggestion** (from PR #25): In the "side to move" test, compare piece colour instead of `m.from <= h2`. Status: approved
 - 💡 **Reviewer suggestion** (from PR #28): Split king assertions out of the "pawns attack diagonally forward only" test. Status: approved
+- 💡 **Reviewer suggestion** (from PR #78): Add a positive `parseFen` test for a valid FEN with partial castling rights (e.g. `w Kq`) to guard against over-strict validation. Status: pending
 
 ## M2: Playable in the browser (`src/ui/`)
 - [ ] M2.1 Render the board and pieces from engine state (accessible SVG
